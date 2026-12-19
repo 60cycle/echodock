@@ -3,7 +3,7 @@
 What changed for people who use Echo Dock, newest first. Each release has one section, `## <version> (<date>)`;
 its text becomes the release notes.
 
-## 0.3.1 (unreleased)
+## 0.3.1 (2026-12-19)
 
 - Echo Dock's maker is now "60 Cycle": hosts that sort plugins by maker list it there instead of under "patrickiel".
 - On macOS the plugin has a new identity (bundle ID), so the host may see it as new and rescan it. If Echo Dock shows up twice, delete the old copy from your plugin folders and rescan. Projects that use it still open with their settings.
