@@ -33,11 +33,11 @@ target_include_directories(epcore PUBLIC ${CORE_DIR} PRIVATE ${DSP56300_DIR}/sou
 target_link_libraries(epcore PUBLIC dsp56kEmu)
 
 juce_add_plugin(EchoDock
-	COMPANY_NAME "patrickiel"
+	COMPANY_NAME "60 Cycle"
 	PLUGIN_MANUFACTURER_CODE Ecdk
 	PLUGIN_CODE Ecd1
 	PRODUCT_NAME "Echo Dock"
-	BUNDLE_ID io.github.patrickiel.echodock
+	BUNDLE_ID io.github.60cycle.echodock
 	FORMATS VST3 AU Standalone
 	IS_SYNTH FALSE
 	NEEDS_MIDI_INPUT FALSE

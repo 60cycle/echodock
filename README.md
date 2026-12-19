@@ -130,7 +130,7 @@ google-chrome --headless=new --hide-scrollbars --force-device-scale-factor=2 --w
 ## Legal
 
 - **License:** Copyright © 2026 Patrick Demichiel. The code here is free software under the GNU General Public License, version 3 or later ([LICENSE](LICENSE)). A built plugin also contains JUCE 8 (AGPLv3) and dsp56300 (GPLv3), so binaries are distributed as a whole under the GNU Affero General Public License, version 3 ([LICENSE-AGPL-3.0](LICENSE-AGPL-3.0)). There is no warranty.
-- **Source code:** https://github.com/patrickiel/echodock. Changes to dsp56300 are in `sim/patches/`, to JUCE in `plugin/patches/`.
+- **Source code:** https://github.com/60cycle/echodock. Changes to dsp56300 are in `sim/patches/`, to JUCE in `plugin/patches/`.
 - **Third-party components:** listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). If you pass a binary on, include its `licenses` folder; `plugin/collect-licenses.sh <folder>` creates it.
 - **Firmware:** none is included or downloaded. The firmware is © its owner; use an image read from a module you own.
 - **Trademarks:** Line 6, ToneCore and Echo Park are trademarks of Yamaha Guitar Group, Inc., named here only to say which firmware the plugin runs. Echo Dock is an independent project, not affiliated with or endorsed by Yamaha Guitar Group or Line 6. VST is a registered trademark of Steinberg Media Technologies GmbH.
