@@ -100,6 +100,7 @@ EchoDockWebEditor::EchoDockWebEditor(EchoDockProcessor& _p) : AudioProcessorEdit
 	setSize(g_width * 4 / 5, g_height * 4 / 5);
 
 	m_browser->goToURL(juce::WebBrowserComponent::getResourceProviderRoot());
+	m_updates->start();
 	startTimerHz(30);
 }
 
@@ -171,6 +172,13 @@ void EchoDockWebEditor::onUiEvent(const juce::var& _msg)
 		m_proc.toggle();
 	else if (type == "addFlash")
 		chooseFlash();
+	else if (type == "openUpdate")
+	{
+		if (const auto r = m_updates->newer(); r.url.startsWith(UpdateCheck::kReleases))
+			juce::URL(r.url).launchInDefaultBrowser();
+	}
+	else if (type == "skipUpdate")
+		m_updates->skip();
 	else if (type == "flashData")
 	{
 		juce::MemoryOutputStream mo;
@@ -235,6 +243,7 @@ void EchoDockWebEditor::pushAll()
 	m_sent.clear();
 	m_sentTempo.clear();
 	m_sentFlash.clear();
+	m_updateSerial = ~0u;
 	timerCallback();
 }
 
@@ -248,6 +257,11 @@ void EchoDockWebEditor::timerCallback()
 	{
 		m_sentFlash = flash;
 		call("setFlash", {m_proc.hasFlash(), m_proc.version()});
+	}
+	if (const auto serial = m_updates->serial(); serial != m_updateSerial)
+	{
+		m_updateSerial = serial;
+		call("setUpdate", {m_updates->newer().version});
 	}
 
 	// parameters changed by the host (automation, presets, the generic editor)

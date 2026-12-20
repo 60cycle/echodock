@@ -87,6 +87,12 @@ Changing function or model restarts the delay line: existing echoes fade out and
 
 A mono input feeds both sides. So does a stereo input with one side silent (below -80 dBFS for half a second, e.g. a guitar on input 1); a signal on that side brings it back at once, and a true stereo source is never altered. A mono output is the sum of both sides at full echo level.
 
+## Updates
+
+Echo Dock tells you when a newer version is out: *Update: x.y.z* appears in the bar. Click it to open the release page in your browser, then download and install it as the first time. Click × to skip that version; you hear about the next one. Nothing is downloaded or installed by itself.
+
+To find out, Echo Dock asks GitHub for the latest release, at most once a day and only while its window is open. The request contains nothing but the installed version. What it found is kept in `update.json`, next to `flash.bin`. To turn the check off, put `"check": false` in that file, for example `{ "check": false }`. On Linux the check needs libcurl, which nearly every system has; without it there is no check.
+
 ## Limits
 
 - The module has two programs. Echo Dock runs the **DSP program** from the flash. The **controller program**, in the module's P89LPC935 microcontroller, hasn't been read, so Echo Dock has its own (`core/controller.cpp`).
@@ -95,7 +101,7 @@ A mono input feeds both sides. So does a stereo input with one side silent (belo
 
 ## Building
 
-Requires CMake ≥ 3.22, a C++17 compiler, and on Linux the WebKitGTK 4.1 and GTK 3 dev packages.
+Requires CMake ≥ 3.22, a C++17 compiler, and on Linux the WebKitGTK 4.1, GTK 3 and libcurl dev packages.
 
 ```
 git clone --depth 1 --branch 8.0.15 https://github.com/juce-framework/JUCE third_party/JUCE8

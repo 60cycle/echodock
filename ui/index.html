@@ -40,6 +40,15 @@ html, body { margin: 0; height: 100%; color: var(--bar-ink); background: var(--p
 #status { flex: 1; min-width: 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #status.note { color: var(--bar-ink); }
 #bar button.on { border-color: var(--bar-ink); }
+/* a newer release is out: the plugin found it (plugin/Source/UpdateCheck.h) */
+#update { flex: none; display: flex; }
+#update[hidden] { display: none; }
+#bar #update button { border-color: var(--accent); color: var(--accent); }
+#bar #update button:hover { background: rgba(255,210,63,.12); }
+#bar #updateOpen { border-radius: 6px 0 0 6px; }
+#bar #updateSkip { border-radius: 0 6px 6px 0; border-left: none; padding: 4px 8px; }
+/* a narrow window: "Update" alone, the version in its tooltip */
+@media (max-width: 470px) { #bar { gap: 6px; } #bar button { padding: 4px 7px; } #updateOpen .v { display: none; } }
 
 /* ---------------------------------------------------------------- the enclosure: face on top, footswitch below */
 #pedal { position: absolute; left: 20px; top: 10px; width: 600px; height: 690px; border-radius: 24px;
@@ -148,6 +157,7 @@ body.preview #drop .close { display: block; }
   <button id="about">About</button>
   <button id="tunebtn" title="Tape's wow and flutter, which the pedal has no knobs for">Tape tuning</button>
   <span id="status"></span>
+  <span id="update" hidden><button id="updateOpen"></button><button id="updateSkip" title="Skip this version: no reminder until the next one">&times;</button></span>
 </div>
 <div id="view"><div id="stage">
   <div id="pedal">
@@ -232,7 +242,8 @@ const face = $("#face");
 
 // ---------------------------------------------------------------- host bridge
 // UI -> host: event "echodock" {type: param {id, value} | gesture {id, begin} | choice {id, value} | toggle {id, value}
-//   | tap | footswitch | addFlash | flashData {data (base64)} for each file of a drop, then flashDone}
+//   | tap | footswitch | addFlash | flashData {data (base64)} for each file of a drop, then flashDone
+//   | openUpdate | skipUpdate}
 // Host -> UI: event "echodock" {fn, args} -> window.echodock[fn](...args)
 const bridge = (() => {
   const j = window.__JUCE__;
@@ -511,6 +522,13 @@ window.echodock = {
     renderKnob("time");
     showStatus();
   },
+  // the version of a newer release, or "" for none
+  setUpdate: (version) => {
+    const b = $("#updateOpen");
+    $("#update").hidden = !version;
+    b.innerHTML = version ? `Update<span class="v">: ${version.replace(/[^0-9A-Za-z.-]/g, "")}</span>` : "";
+    b.title = `Echo Dock ${version} is out. Opens its release page in your browser, to download it`;
+  },
   setDragging: (on) => document.body.classList.toggle("dragging", !!on),
   notify: (text) => {
     const m = $("#dropmsg");
@@ -521,6 +539,8 @@ window.echodock = {
     noteTimer = setTimeout(() => { noteTimer = 0; showStatus(); }, 5000);
   },
 };
+$("#updateOpen").addEventListener("click", () => bridge.live ? bridge.send("openUpdate") : window.echodock.notify("Preview: the plugin opens the release page here"));
+$("#updateSkip").addEventListener("click", () => { window.echodock.setUpdate(""); bridge.send("skipUpdate"); });
 if (bridge.live && window.__JUCE__.backend.addEventListener)
   window.__JUCE__.backend.addEventListener("echodock", (m) => window.echodock[m.fn]?.(...(m.args || [])));
 
@@ -548,6 +568,7 @@ if (!bridge.live) {
   else $("#status").textContent = "preview: not running in the plugin";
   if (q.has("about")) $("#legal").classList.add("open");
   if (q.has("tune")) openTune(true);
+  if (q.has("update")) window.echodock.setUpdate("9.9.9");
   $("#dropclose").addEventListener("click", () => document.body.classList.remove("empty"));
 }
 </script>
