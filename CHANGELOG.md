@@ -3,6 +3,11 @@
 What changed for people who use Echo Dock, newest first. Each release has one section, `## <version> (<date>)`;
 its text becomes the release notes.
 
+## 0.3.2 (2026-12-20)
+
+- Much less latency: Echo Dock now adds about 0.8 ms (37 samples at 48 kHz), where it added 7.3 ms (349 samples). It held back a buffer of sound that it never needed. Playing through it live feels more direct, and the host has less to compensate for.
+- The latency is still reported to the host, so nothing moves in a project you already have.
+
 ## 0.3.1 (2026-12-19)
 
 - Echo Dock's maker is now "60 Cycle": hosts that sort plugins by maker list it there instead of under "patrickiel".
