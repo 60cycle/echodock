@@ -3,7 +3,7 @@
 What changed for people who use Echo Dock, newest first. Each release has one section, `## <version> (<date>)`;
 its text becomes the release notes.
 
-## 0.4.0 (unreleased)
+## 0.4.0 (2026-12-20)
 
 - New users are told what is missing: until the firmware is added, Echo Dock shows *One more step: add the firmware*, with what the file is and how to add it. If a file is refused, the reason stays on screen: not the firmware, damaged, or a version not known yet.
 - Echo Dock tells you when a newer version is out: *Update* in the bar opens its release page, × skips that version. Nothing is downloaded or installed by itself. It asks GitHub at most once a day, only while an Echo Dock window is open; the README says how to turn it off.
