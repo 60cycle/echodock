@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) 2026 Patrick Demichiel
 // Offline check of the plugin processor at a host rate: import, an echo at the time the controller says, the
-// reported latency, tap tempo, the footswitch, a state round trip, the Mix knob, mono and stereo buses, no clicks
-// from the function knob and the model switch, and Tape's tuning parameters.
+// reported latency, blocks of any size, tap tempo, the footswitch, a state round trip, the Mix knob, mono and stereo
+// buses, no clicks from the function knob and the model switch, and Tape's tuning parameters.
 // Usage: echodocktest <flash image, folder or zip> [host rate]. Exits 1 if a check fails.
 #include <array>
 #include <cmath>
@@ -129,6 +129,54 @@ namespace
 		const float dry = peak(out, 0, d0 - 50, d0 + static_cast<size_t>(0.025 * _sr));
 		const float echo = peak(out, 0, d0 + static_cast<size_t>(0.032 * _sr), out.size());
 		return {dry, echo};
+	}
+
+	// A host hands over blocks of any size, and of a different size each time. The output must never come up short
+	// (the processor would fill the block's end with zeros and run late from then on), and the dry signal must still
+	// come at the reported latency afterwards
+	void blockSizes(const double _sr)
+	{
+		auto p = withLayout(2, 2, _sr);
+		setParam(*p, "mix", 0.0f);		// the dry signal only
+		const int max = 256;
+		juce::AudioBuffer<float> buf(2, max);
+		juce::MidiBuffer midi;
+		uint32_t seed = 7;
+		const auto render = [&](const int _total, const std::function<float(int)>& _in)
+		{
+			std::vector<float> out;
+			for (int pos = 0; pos < _total;)
+			{
+				seed = seed * 1664525u + 1013904223u;
+				const int n = std::min(_total - pos, 1 + static_cast<int>((seed >> 8) % ((seed >> 28) & 1 ? max : 16)));
+				juce::AudioBuffer<float> block(buf.getArrayOfWritePointers(), 2, n);
+				for (int i = 0; i < n; ++i)
+				{
+					block.setSample(0, i, _in(pos + i));
+					block.setSample(1, i, _in(pos + i));
+				}
+				p->processBlock(block, midi);
+				for (int i = 0; i < n; ++i)
+					out.push_back(block.getSample(0, i));
+				pos += n;
+			}
+			return out;
+		};
+
+		// a tone never gives a sample of exactly zero, a block that came up short does
+		const auto tone = render(static_cast<int>(4.0 * _sr), [&](const int _i) { return 0.25f * static_cast<float>(std::sin(2 * M_PI * 997.0 * _i / _sr)); });
+		size_t zeros = 0;
+		for (size_t i = static_cast<size_t>(0.1 * _sr); i < tone.size(); ++i)
+			zeros += tone[i] == 0.0f ? 1 : 0;
+		check("any block size: the output never comes up short", zeros == 0, std::to_string(zeros) + " empty samples");
+
+		render(static_cast<int>(0.2 * _sr), [](int) { return 0.0f; });
+		const int at = static_cast<int>(0.1 * _sr);
+		const auto click = render(static_cast<int>(0.3 * _sr), [&](const int _i) { return _i == at ? 0.5f : 0.0f; });
+		const auto pk = peaks(click, 0.03f, 200);
+		const int latency = p->getLatencySamples();
+		check("any block size: dry click at the reported latency", pk.size() == 1 && std::abs(static_cast<int>(pk[0]) - at - latency) <= 1,
+			pk.empty() ? "none" : std::to_string(static_cast<int>(pk[0]) - at) + " vs " + std::to_string(latency));
 	}
 
 	// the loudest echo against the dry signal, in dB
@@ -426,6 +474,7 @@ int main(int argc, char** argv)
 	const double want = ep::Controller::knobTimeMs(0.3f, ep::Function::Normal);
 	check("dry click at the reported latency", !pk.empty() && std::abs(static_cast<int>(pk[0]) - static_cast<int>(0.1 * sr) - latency) <= 2,
 		pk.empty() ? "none" : std::to_string(static_cast<int>(pk[0]) - static_cast<int>(0.1 * sr)) + " vs " + std::to_string(latency));
+	check("latency under 2 ms", latency * 1000.0 / sr < 2.0, std::to_string(latency) + " samples, " + std::to_string(latency * 1000.0 / sr) + " ms");
 	check("echo at the delay time", pk.size() == 2 && std::abs((pk[1] - pk[0]) * 1000.0 / sr - want) < 0.5,
 		pk.size() < 2 ? "no echo" : std::to_string((pk[1] - pk[0]) * 1000.0 / sr) + " ms, want " + std::to_string(want));
 
@@ -468,6 +517,7 @@ int main(int argc, char** argv)
 	check("state round trip", std::abs(t - 0.62f) < 1e-4f && f == 9, "time " + std::to_string(t) + ", function " + std::to_string(f));
 	check("state holds no firmware", state.getSize() < 2000, std::to_string(state.getSize()) + " bytes");
 
+	blockSizes(sr);
 	mixKnob(sr);
 	stereoSource(sr);
 	monoAndStereo(sr);

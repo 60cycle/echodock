@@ -10,7 +10,10 @@ namespace
 {
 	constexpr double g_dockRate = ep::Dock::SampleRate;
 	constexpr int g_chunk = ep::Controller::Interval;	// dock frames per controller update at most (1.6 ms)
-	constexpr int g_prime = 256;		// dock frames of output kept ahead of the host
+	// Dock frames of silence the output resampler starts with, which the host gets as latency. A block's input always
+	// gives the frames its output needs (each resampler's own delay is in its Delay), short of a rounding step where
+	// the two rates line up, and that is what these are for
+	constexpr int g_prime = 2;
 }
 
 EchoDockProcessor::EchoDockProcessor()
