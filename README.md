@@ -2,7 +2,7 @@
 
 A VST3 / Audio Unit / standalone plugin that runs the DSP program of a ToneCore Echo Park module on an emulated DSP56364. It doesn't model the delay: the delay line, filters, saturation and modulation are the original code.
 
-You supply the firmware, read from your own module's flash chip. The plugin contains none.
+**Echo Dock needs one more file before it echoes: the Echo Park's firmware** (a 64 KB `.bin`, also called a flash dump or ROM). It isn't included and the plugin never downloads it: you read it from your own module's flash chip and add it once. See [Add the firmware](#add-the-firmware).
 
 https://github.com/user-attachments/assets/021b75f3-7d8d-4067-845c-7f01ab3f900c
 
@@ -32,21 +32,32 @@ On macOS the plugin is unsigned. Allow it once after copying (same for the `.com
 xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/Echo\ Dock.vst3
 ```
 
-## Add your firmware
+## Add the firmware
 
-Drag the image (`.bin`, or a `.zip` containing it) onto the plugin, or click **Add flash image…**. Only known images are accepted:
+Until it has the firmware, the plugin shows *One more step: add the firmware* and passes your signal through dry.
+
+1. **Have the file**: a read of the Echo Park's flash chip, firmware 1.02. It is a `.bin` of 64 KB (65,536 bytes); a `.zip` with the `.bin` inside works as it is.
+2. **Add it**: drop it onto the plugin, or click **Choose the file…** (or **Add firmware…** in the bar).
+
+Only known firmware is accepted; the plugin checks this SHA-256:
 
 | Version | SHA-256 of bytes 0..3294 |
 |---|---|
 | 1.02 | `e886a61d6d5497f89530c06dc968f0bbf543d52e95f6fc1c5dcda6ac55554f45` |
 
-You do this once: the image is copied to `~/.config/EchoDock` (Linux), `%APPDATA%\EchoDock` (Windows) or `~/Library/EchoDock` (macOS). Projects save the controls, never the firmware.
+You do this once: the file is copied to `~/.config/EchoDock` (Linux), `%APPDATA%\EchoDock` (Windows) or `~/Library/EchoDock` (macOS). Projects save the controls, never the firmware.
 
 ### Reading the chip
 
 The DSP program is in an **SST25VF512** (8-pin SPI flash, 64 KB) on the module's board. Open the module and read the chip with an SPI programmer (CH341A, TL866, T48…), using a test clip or with the chip off the board. Save it as `.bin`. Reading doesn't change the chip.
 
-If the plugin says *unknown program*, the read was probably bad (check the chip type and clip contact), or your module's version hasn't been tested. The message shows the SHA-256.
+If the file is refused, the message says why:
+
+| Message | Meaning |
+|---|---|
+| *Not the Echo Park firmware* | A different file: wrong size or kind. |
+| *…but it is damaged (checksum mismatch)* | Right kind, bad bytes: read the chip again (check the chip type and clip contact), or copy the file again. |
+| *…a version Echo Dock doesn't know yet* | Reads fine but its SHA-256 isn't listed above: a bad read, or an untested firmware version. Please open an issue with the SHA-256 shown. |
 
 ## Controls
 

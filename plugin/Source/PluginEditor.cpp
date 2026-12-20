@@ -110,7 +110,7 @@ void EchoDockEditor::timerCallback()
 	if (juce::Time::getMillisecondCounter() < m_noteUntil)
 		text = m_note;
 	else if (!m_proc.hasFlash())
-		text = "Add your module's flash image to start";
+		text = "No echo yet: add the Echo Park firmware (a 64 KB .bin) to start";
 	else
 		text = juce::String(m_proc.delayMs(), 0) + " ms" + (m_proc.tapped() ? " (tapped)" : "");
 	if (text != m_status.getText())
@@ -119,7 +119,7 @@ void EchoDockEditor::timerCallback()
 
 void EchoDockEditor::chooseFlash()
 {
-	m_chooser = std::make_unique<juce::FileChooser>("Add the module's flash image (.bin, or .zip)",
+	m_chooser = std::make_unique<juce::FileChooser>("Add the Echo Park firmware (.bin, or .zip)",
 		juce::File::getSpecialLocation(juce::File::userHomeDirectory), "*");
 	m_chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this](const juce::FileChooser& _fc)
 	{

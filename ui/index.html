@@ -104,21 +104,32 @@ body.empty #tune { opacity: .35; pointer-events: none; }
 .sl::before { content: ""; position: absolute; left: 0; right: 0; top: 13px; height: 4px; border-radius: 2px; background: var(--control-down); }
 .sl .thumb { position: absolute; top: 5px; width: 10px; height: 20px; border-radius: 3px; background: var(--mark); }
 
-/* no image installed yet */
-#drop { display: none; position: absolute; left: 0; right: 0; top: 36px; bottom: 0; padding: 12px; z-index: 6; align-items: center; justify-content: center; text-align: center; }
+/* no firmware installed yet: what it is, where it comes from, how to add it */
+#drop { display: none; position: absolute; left: 0; right: 0; top: 36px; bottom: 0; padding: 12px; z-index: 6; overflow: auto; align-items: center; justify-content: center; text-align: center; }
 body.empty #drop, body.dragging #drop { display: flex; }
 body.dragging #drop { background: rgba(0,0,0,.35); outline: 2px dashed rgba(255,255,255,.6); outline-offset: -8px; }
-#drop .box { position: relative; max-width: 470px; padding: 22px 26px; background: rgba(15,16,18,.92); color: var(--bar-ink); border-radius: 6px; line-height: 1.5; font-size: 15px;
+#drop .box { position: relative; max-width: 470px; margin: auto; padding: 20px 24px; background: rgba(15,16,18,.92); color: var(--bar-ink); border-radius: 6px; line-height: 1.5; font-size: 15px;
   box-shadow: 0 14px 30px rgba(0,0,0,.5); }
-#drop .box b { display: block; font-size: 18px; margin-bottom: 16px; }
-#drop .box b.over, body.dragging #drop .box b.idle, body.dragging #drop .ways, body.dragging #drop .small { display: none; }
+#drop .box b { display: block; font-size: 18px; margin-bottom: 10px; }
+#drop .box b.over, body.dragging #drop .box > :not(.over) { display: none; }
+#drop .lead { margin: 0 0 12px; }
+#drop .lead em { font-style: normal; font-weight: 700; }
+#drop .steps { margin: 0 0 16px; padding: 0; list-style: none; text-align: left; font-size: 14px; counter-reset: step; }
+#drop .steps li { position: relative; padding-left: 30px; margin-top: 8px; counter-increment: step; }
+#drop .steps li::before { content: counter(step); position: absolute; left: 0; top: 1px; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--accent); color: #18191c; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
+#drop .steps em { font-style: normal; font-weight: 700; }
+#dropmsg { display: none; margin-top: 14px; padding: 8px 10px; border-radius: 6px; background: #3a2a1c; color: #ffd9a8; font-size: 13px; overflow-wrap: anywhere; }
+#dropmsg.show { display: block; }
 body.dragging #drop .box b.over { display: block; margin: 0; }
 #drop .ways { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; }
 #pick { font: inherit; padding: 8px 18px; border: 1px solid #5a5d63; border-radius: 6px; background: #2a2c30; color: var(--bar-ink); cursor: pointer; }
 #pick:hover { border-color: #7a7d83; }
 #drop .close { display: none; position: absolute; top: 6px; right: 8px; border: 0; background: none; color: var(--bar-muted); font-size: 18px; cursor: pointer; }
 body.preview #drop .close { display: block; }
-#drop .small { color: var(--bar-muted); font-size: 13px; margin-top: 18px; }
+#drop .small { color: var(--bar-muted); font-size: 13px; margin-top: 14px; }
+@media (max-height: 540px) { #drop .box { padding: 14px 18px; font-size: 14px; } #drop .steps, #drop .small { font-size: 12.5px; } }
+#drop .small .src { user-select: text; -webkit-user-select: text; color: var(--bar-ink); }
 
 #legal { display: none; position: absolute; inset: 0; padding: 12px; overflow: auto; z-index: 7; align-items: center; justify-content: center; background: rgba(10,11,12,.62); }
 #legal.open { display: flex; }
@@ -133,7 +144,7 @@ body.preview #drop .close { display: block; }
 </head>
 <body class="empty">
 <div id="bar">
-  <button id="add">Add flash image&hellip;</button>
+  <button id="add" title="Add the firmware (flash image) read from an Echo Park">Add firmware&hellip;</button>
   <button id="about">About</button>
   <button id="tunebtn" title="Tape's wow and flutter, which the pedal has no knobs for">Tape tuning</button>
   <span id="status"></span>
@@ -159,11 +170,19 @@ body.preview #drop .close { display: block; }
 </div></div>
 <div id="drop"><div class="box">
       <button class="close" id="dropclose" title="Close (preview only)">&times;</button>
-      <b class="idle">Add your module's flash image</b>
+      <b class="idle">One more step: add the firmware</b>
       <b class="over">Drop to add</b>
-      <div class="ways"><button id="pick">Choose a file&hellip;</button><span>or drop it here</span></div>
-      <div class="small">The 64 KB read of the module's SPI flash chip (.bin, or a .zip with it).<br>
-      No firmware ships with Echo Dock: read it from your own module.</div>
+      <p class="lead">Echo Dock has no echo of its own. It runs the firmware of a <em>Line 6 ToneCore Echo Park</em>,
+      and that file isn't included: you add it once.</p>
+      <ol class="steps">
+        <li><em>The file:</em> a copy of the Echo Park's flash chip (firmware 1.02, a 64 KB <em>.bin</em>, also called a
+        flash dump or ROM), read from your own module.</li>
+        <li><em>Add it:</em> drop it here, or choose it. A .zip works as it is, no need to unpack it.</li>
+      </ol>
+      <div class="ways"><button id="pick">Choose the file&hellip;</button><span>or drop it here</span></div>
+      <div id="dropmsg" role="status"></div>
+      <div class="small">Echo Dock checks the file and keeps a copy, so every project finds it. How to read the chip:
+      <span class="src">github.com/60cycle/echodock</span></div>
 </div></div>
 <div id="legal"><div class="box">
     <button class="close" id="legalclose" title="Close">&times;</button>
@@ -474,7 +493,7 @@ function showStatus() {
   const st = $("#status");
   st.className = "";
   // the version only: the footswitch shows on and off, the Time knob the delay time
-  st.textContent = !S.installed ? "" : `flash v${S.version}`;
+  st.textContent = !S.installed ? "" : `firmware ${S.version}`;
 }
 window.echodock = {
   setFlash: (installed, version) => {
@@ -494,6 +513,8 @@ window.echodock = {
   },
   setDragging: (on) => document.body.classList.toggle("dragging", !!on),
   notify: (text) => {
+    const m = $("#dropmsg");
+    m.textContent = S.installed ? "" : text; m.classList.toggle("show", !S.installed && !!text);
     const st = $("#status");
     st.textContent = text; st.className = "note";
     clearTimeout(noteTimer);
@@ -523,6 +544,7 @@ if (!bridge.live) {
   document.body.classList.add("preview");
   const q = new URLSearchParams(location.search);	// for previewing in a browser: ?demo, &about, &tune
   if (q.has("demo")) window.echodock.setFlash(true, "1.02");
+  else if (q.has("bad")) window.echodock.notify("Not the Echo Park firmware: this file is a different size or kind (the firmware is a 64 KB .bin)");
   else $("#status").textContent = "preview: not running in the plugin";
   if (q.has("about")) $("#legal").classList.add("open");
   if (q.has("tune")) openTune(true);

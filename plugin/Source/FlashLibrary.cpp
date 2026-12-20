@@ -24,12 +24,24 @@ namespace FlashLibrary
 
 			juce::String summary() const
 			{
-				if (added) return "Flash image added";
-				if (already) return "Flash image already installed";
-				if (rejected.isNotEmpty()) return "Not a supported image: " + rejected;
-				return "No flash image found";
+				if (added) return "Firmware added";
+				if (already) return "Firmware already installed";
+				if (rejected.isNotEmpty()) return rejected;
+				return "No Echo Park firmware there: it is a .bin of about 64 KB (or a .zip with one)";
 			}
 		};
+
+		// parseFlash's reason, for someone who has just picked a file
+		juce::String explain(const std::string& _err)
+		{
+			const juce::String err(_err);
+			if (err.startsWith("checksum"))
+				return "This looks like Echo Park firmware, but it is damaged (checksum mismatch): read or copy it again";
+			if (err.startsWith("unknown program"))
+				return "This Echo Park firmware is a version Echo Dock doesn't know yet (1.02 works). "
+					"SHA-256 " + err.fromLastOccurrenceOf(" ", false, false);
+			return "Not the Echo Park firmware: this file is a different size or kind (the firmware is a 64 KB .bin)";
+		}
 
 		void consider(const void* _data, const size_t _size, Found& _found)
 		{
@@ -39,7 +51,9 @@ namespace FlashLibrary
 			ep::Program program;
 			if (const auto err = ep::parseFlash(std::vector<uint8_t>(p, p + _size), program))
 			{
-				_found.rejected = juce::String(*err);
+				// a file that is nearly right says more than the readme next to it
+				if (_found.rejected.isEmpty() || err->rfind("not an", 0) != 0)
+					_found.rejected = explain(*err);
 				return;
 			}
 			if (has())

@@ -217,7 +217,7 @@ void EchoDockWebEditor::filesDropped(const juce::StringArray& _files, int, int)
 
 void EchoDockWebEditor::chooseFlash()
 {
-	m_chooser = std::make_unique<juce::FileChooser>("Add the module's flash image (.bin, or .zip)",
+	m_chooser = std::make_unique<juce::FileChooser>("Add the Echo Park firmware (.bin, or .zip)",
 		juce::File::getSpecialLocation(juce::File::userHomeDirectory), "*");
 	m_chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles
 		| juce::FileBrowserComponent::canSelectMultipleItems, [this](const juce::FileChooser& _fc)

@@ -28,7 +28,7 @@ private:
 	using ButtonAttachment = juce::AudioProcessorValueTreeState::ButtonAttachment;
 
 	EchoDockProcessor& m_proc;
-	juce::TextButton m_add{"Add flash image..."};
+	juce::TextButton m_add{"Add firmware..."};
 	juce::Label m_status;
 	std::array<juce::Slider, EchoDockProcessor::NumKnobs> m_knobs;
 	std::array<juce::Label, EchoDockProcessor::NumKnobs> m_knobLabels;
