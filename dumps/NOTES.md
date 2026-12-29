@@ -144,6 +144,18 @@ All measured unless marked *(code)*.
   Pin 9 low turns Ping Pong's right tap down by 10 dB. X:$64 = pin 7 high and pin 8 low, read back by the module
   *(code)*. Likely jack sensing; the plugin holds pin 9 high.
 - **Latency**: input to output is 12 frames on the emulated dock.
+- **Silence** isn't zero on Digital and Analog: the program's rounding keeps a few LSB going round the delay line for
+  ever, more with a higher Repeat (3 to 7 LSB at the middle, 20 at 0.7 on Analog). Tape and bypass reach zero.
+
+### Rest (core/dock.cpp)
+The program does the same work for silence and in bypass as for a signal. So the dock stops the DSP while only the dry
+signal comes out, and makes that itself, bit for bit as the program does (X:$3F, P:$27E). It rests about 6 s after the
+last echo is gone: 5 s for envelopes and filters, then twice through the delay line, where no word may be further than
+32 LSB (-108 dB) from zero. An input that reaches the delay line, or any write, wakes it within the same call, on the last
+12 inputs once more.
+- The LFOs stand still during a rest, so after one the modulation goes on from where it stopped.
+- It doesn't rest while the repeats don't die out: from Repeat 0.75 (Analog), 0.8 (Tape) or 0.9 (Digital) up. Nor in
+  bypass with a signal in Swell or Ducking, which work on the input.
 
 ## The owner's manual (line6.com, Echo Park Pilot's Handbook rev D)
 - Knobs: Mix, Repeat ("1 repeat at the minimum, infinite when all the way up"), Time ("53 ms through 2.235 s per

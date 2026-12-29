@@ -32,6 +32,22 @@ add_library(epcore STATIC ${CORE_DIR}/flash.cpp ${CORE_DIR}/dock.cpp ${CORE_DIR}
 target_include_directories(epcore PUBLIC ${CORE_DIR} PRIVATE ${DSP56300_DIR}/source)
 target_link_libraries(epcore PUBLIC dsp56kEmu)
 
+# The dock and the emulator end up inside the plugin's shared object, and nothing outside it calls them. With the
+# default visibility every call between two of their functions went through the PLT there, and none could be inlined,
+# since another library may replace an exported function
+set_target_properties(epcore dsp56kEmu dsp56kBase asmjit PROPERTIES
+	C_VISIBILITY_PRESET hidden
+	CXX_VISIBILITY_PRESET hidden
+	VISIBILITY_INLINES_HIDDEN ON)
+
+# The plugin's own code is optimised at link time (juce_recommended_lto_flags below): these libraries too, so that the
+# emulator can be inlined into the dock's code around it
+include(CheckIPOSupported)
+check_ipo_supported(RESULT ECHODOCK_IPO OUTPUT ECHODOCK_IPO_OUTPUT)
+if(ECHODOCK_IPO)
+	set_target_properties(epcore dsp56kEmu dsp56kBase PROPERTIES INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
+endif()
+
 juce_add_plugin(EchoDock
 	COMPANY_NAME "60 Cycle"
 	PLUGIN_MANUFACTURER_CODE Ecdk

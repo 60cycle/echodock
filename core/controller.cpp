@@ -95,6 +95,16 @@ namespace ep
 			return _f == Function::Multi1 || _f == Function::Multi2 || _f == Function::PingPong || _f == Function::Reverse;
 		}
 
+		// all of Panel's fields: one left out here would be a control that does nothing
+		bool same(const Panel& _a, const Panel& _b)
+		{
+			for (const auto& i : TapeTuneInfos)
+				if (_a.tape.*i.field != _b.tape.*i.field)
+					return false;
+			return _a.mix == _b.mix && _a.repeat == _b.repeat && _a.time == _b.time && _a.mod == _b.mod
+				&& _a.function == _b.function && _a.model == _b.model && _a.trails == _b.trails;
+		}
+
 		// A new function or model starts with an empty delay line, as the module presumably makes it start with the
 		// program's clear (X:$57). The program polls that every sample, so the module uses it while running, and
 		// between a stereo and a mono function it lays the delay line out anew without clearing it itself: what it
@@ -165,11 +175,25 @@ namespace ep
 		return g * (_m == Model::Tape ? 1.10 : _m == Model::Analog ? 1.06 : 1.0);
 	}
 
+	Controller::Controller(const bool _stereo) : m_stereo(_stereo)
+	{
+		inputChanged();
+	}
+
+	void Controller::inputChanged()
+	{
+		m_delay = delayFrames();
+		m_tableOld = true;
+	}
+
 	void Controller::setPanel(const Panel& _panel)
 	{
+		if (same(_panel, m_panel))
+			return;
 		if (m_tapActive && std::abs(_panel.time - m_knobAtTap) > 0.004f)
 			m_tapActive = false;
 		m_panel = _panel;
+		inputChanged();
 	}
 
 	void Controller::tap(const uint64_t _frame)
@@ -184,6 +208,7 @@ namespace ep
 			m_tapQuarter = m_tapSum / m_tapCount;
 			m_tapActive = true;
 			m_knobAtTap = m_panel.time;
+			inputChanged();
 		}
 		else
 		{
@@ -196,7 +221,7 @@ namespace ep
 
 	double Controller::delayMs() const
 	{
-		return delayFrames() * 1000.0 / Fs;
+		return m_delay * 1000.0 / Fs;
 	}
 
 	double Controller::quarterMs() const
@@ -227,7 +252,7 @@ namespace ep
 		const auto& p = m_panel;
 
 		t[XRun] = 1;
-		t[XTime] = static_cast<int32_t>(delayFrames() * 32) & 0xffffff;
+		t[XTime] = static_cast<int32_t>(m_delay * 32) & 0xffffff;
 		// the dry signal: by the Mix knob, at full in bypass. Summed to one channel, each side carries half
 		const double dry = (m_engaged ? dryGain(p.mix) : 1.0) * (m_monoOut ? 0.5 : 1.0);
 		t[XDry] = frac(dry);
@@ -363,7 +388,13 @@ namespace ep
 
 	void Controller::update(Dock& _dock)
 	{
-		const auto t = targets();
+		if (m_tableOld)
+		{
+			m_table = targets();
+			m_tableOld = false;
+			m_tableSent = false;
+		}
+		const auto& t = m_table;
 		const int layout = monoFunction(m_panel.function) || !m_stereo ? 0 : 1;
 		const uint64_t now = _dock.frames();
 		const double elapsed = m_first ? 0.0 : static_cast<double>(now - m_lastFrame);
@@ -445,7 +476,8 @@ namespace ep
 		// the rest, the mode word with it, waits for the switch
 		if (need == 0 || silent)
 		{
-			for (uint32_t a = 0; a < t.size(); ++a)
+			// once per table: what a fade holds back here, it has brought to the table's value itself when it ends
+			for (uint32_t a = 0; a < t.size() && !m_tableSent; ++a)
 			{
 				if (t[a] < 0 || t[a] == m_sent[a])
 					continue;
@@ -458,6 +490,7 @@ namespace ep
 					m_sent[a] = t[a];
 				}
 			}
+			m_tableSent = true;
 			if (need & NeedFlush)
 			{
 				// nothing old will be heard: the delay time can be there at once, without a glide. What is silent now

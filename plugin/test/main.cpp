@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Patrick Demichiel
 // Offline check of the plugin processor at a host rate: import, an echo at the time the controller says, the
 // reported latency, blocks of any size, tap tempo, the footswitch, a state round trip, the Mix knob, mono and stereo
-// buses, no clicks from the function knob and the model switch, and Tape's tuning parameters.
+// buses, no clicks from the function knob and the model switch, Tape's tuning parameters, and the dock's rest.
 // Usage: echodocktest <flash image, folder or zip> [host rate]. Exits 1 if a check fails.
 #include <array>
 #include <cmath>
@@ -437,6 +437,54 @@ namespace
 				step = std::max(step, static_cast<double>(std::abs(out[i][c] - 2 * out[i - 1][c] + out[i - 2][c])));
 		check("function knob and model switch: no clicks", step < 0.03, "largest second difference " + std::to_string(step));
 	}
+
+	// After some seconds with nothing but the dry signal the dock rests (Dock::process). Nobody may hear that: the same
+	// burst gives the same output after a short pause and after a rest, in silence and in bypass
+	void resting(const double _sr)
+	{
+		// a whole number of blocks, of the host's samples and of the dock's frames at all usual rates, so that the
+		// resamplers stand at the same place after it
+		const int unit = 256 * 1750;
+		const double pause = std::ceil(9.0 * _sr / unit) * unit / _sr;
+		const auto silence = [](int) { return Frame{0.0f, 0.0f}; };
+		const auto tone = [&](const int _i)
+		{
+			const float v = 0.25f * static_cast<float>(std::sin(2 * M_PI * 440.0 * _i / _sr));
+			return Frame{v, -v};
+		};
+		const auto burst = [&](const int _i) { return _i < 0.05 * _sr ? tone(_i) : Frame{0.0f, 0.0f}; };
+		const auto difference = [](const std::vector<Frame>& _a, const std::vector<Frame>& _b)
+		{
+			float m = 0.0f;
+			for (size_t i = 0; i < _a.size(); ++i)
+				for (size_t c = 0; c < 2; ++c)
+					m = std::max(m, std::abs(_a[i][c] - _b[i][c]));
+			return m;
+		};
+
+		for (const bool bypass : {false, true})
+		{
+			std::array<std::vector<Frame>, 2> out;
+			for (const bool rest : {false, true})
+			{
+				auto p = withLayout(2, 2, _sr);
+				auto& ed = dynamic_cast<EchoDockProcessor&>(*p);
+				setParam(*p, "mod", 0.0f);			// the LFO stands still during a rest
+				run(*p, 2, 2, _sr, 0.5, silence);		// settle the controls
+				if (bypass) ed.toggle();
+				if (rest) run(*p, 2, 2, _sr, pause, silence);
+				auto& o = out[rest ? 1 : 0];
+				o = run(*p, 2, 2, _sr, 0.5, bypass ? std::function<Frame(int)>(tone) : silence);
+				if (bypass) ed.toggle();
+				const auto more = run(*p, 2, 2, _sr, 1.5, burst);
+				o.insert(o.end(), more.begin(), more.end());
+			}
+			const auto start = static_cast<size_t>(0.6 * _sr);
+			const float echo = peak(out[1], 0, start, out[1].size()), diff = difference(out[0], out[1]);
+			check(bypass ? "rest: the same after a long bypass" : "rest: the same after a long silence", echo > 0.02f && diff < 1e-4f,
+				"differs by " + std::to_string(diff) + ", echo " + std::to_string(echo));
+		}
+	}
 }
 
 int main(int argc, char** argv)
@@ -523,6 +571,7 @@ int main(int argc, char** argv)
 	monoAndStereo(sr);
 	switches(sr);
 	tapeTuning(sr);
+	resting(sr);
 
 	folder.deleteRecursively();
 	std::printf("%s\n", g_failed ? "FAILED" : "all passed");
