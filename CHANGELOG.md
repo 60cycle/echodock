@@ -3,6 +3,15 @@
 What changed for people who use Echo Dock, newest first. Each release has one section, `## <version> (<date>)`;
 its text becomes the release notes.
 
+## 0.5.0 (2026-12-29)
+
+- Much lighter on the CPU: about a third of what 0.4.0 needs while you play.
+- In bypass, and in silence once the last echo is gone, Echo Dock rests after about 6 seconds and then uses almost no CPU. It wakes with the first sound. The modulation stands still while it rests, and goes on from there. With Repeat near its maximum the echoes never end, so it keeps running.
+- It loads faster.
+- A new look: the pedal is drawn with a treadle as its footswitch, which says *On* or *Bypassed*. A light flashes at the delay time, green while on and amber in bypass. The window opens larger and can still be resized.
+- Every control of the pedal works from the keyboard: Tab to a control, then the arrow keys for a knob.
+- Your projects open with the same settings and sound the same.
+
 ## 0.4.0 (2026-12-20)
 
 - New users are told what is missing: until the firmware is added, Echo Dock shows *One more step: add the firmware*, with what the file is and how to add it. If a file is refused, the reason stays on screen: not the firmware, damaged, or a version not known yet.
