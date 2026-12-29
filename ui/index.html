@@ -6,112 +6,94 @@
 <meta charset="utf-8">
 <title>Echo Dock</title>
 <!--
-  Editor page of the Echo Dock plugin, shown in its WebView. The whole pedal, in this project's own flat design:
-  the face on top (Mix, Repeat, Time; Mod and the function knob; the model and trails switches; tap tempo) and the
-  footswitch below, lit while the effect is on. Over the footswitch, when opened from the bar: Tape tuning, five
-  sliders for what the module's panel has no controls for.
+  Editor page of the Echo Dock plugin, shown in its WebView. A pedal seen from above, in this project's own flat drawing:
+  a green panel in a metal body (Mix, Repeat, Time, Mod and the function knob; the model and trails switches; tap tempo;
+  a strip with the light, the name and the delay time), and hinged to it a treadle, the footswitch. Over the strip and
+  the top of the treadle, when opened from the bar: Tape tuning, five sliders for what the module's panel has no controls for.
   Bridge to the host: see the end of the script.
 -->
 <style>
-/* One flat look: a green enclosure, charcoal controls, light marks, one accent for what is selected. No textures, no
-   gradients, no animation. Sizes on the face are in its 1000-wide layout (scaled .54); radii are 6 px or round. */
+/* One flat look: solid colours with hard edges. No textures, no gradients, no blur. Sizes on the pedal are in its
+   1000 x 780 layout, which scales to fit the window. */
 :root {
-  --page: #18191c; --bar-ink: #e9eaec; --bar-muted: #8d9097; --bar-line: #3a3c41;
-  --body: #4c754e;      /* the enclosure */
-  --ink: #f4f5f0;       /* titles, outlines */
-  --muted: #b4c6b5;     /* names that are not selected, scale dots */
-  --line: #3b5d3d;      /* dividers, rings */
-  --control: #1f2124;   /* knobs, switches, buttons */
-  --control-down: #363a40;
-  --mark: #f4f5f0;      /* pointers, switch thumbs */
-  --accent: #ffd23f;    /* the selected name */
-  --font: "Helvetica Neue", Helvetica, Arial, "Liberation Sans", "Nimbus Sans", sans-serif;
+  --page: #2d2e31; --bar: #101012; --bar-ink: #f4efe9; --bar-muted: #b9b3ad; --bar-line: #3a3a40; --bar-button: #26262b;
+  --panel: #2c6b38; --panel-dark: #1d4c27;	/* the green panel; shadows and name strips on it */
+  --metal: #c6bfb1; --metal-light: #e3ddd0; --metal-dark: #938b7d; --metal-deep: #6b6458;
+  --key: #27282b; --key-dark: #151618; --key-light: #3a3c40;	/* knobs, buttons, rubber */
+  --cream: #f3f1e8; --mark: #fbfaf5;
+  --accent: #ffd84a;    /* the selected name */
+  --bypass: #ffb02e;    /* the light and the footswitch's word in bypass */
+  --font: Arial, "Liberation Sans", "Helvetica Neue", Helvetica, "Nimbus Sans", sans-serif;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; color: var(--bar-ink); background: var(--page); overflow: hidden;
   user-select: none; -webkit-user-select: none; font: 14px/1.2 var(--font); }
 /* the bar and the dialogs stay at their size; only the pedal scales, to fill the space under the bar */
-#bar { position: absolute; left: 0; right: 0; top: 0; height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 10px;
-  color: var(--bar-muted); font-size: 13px; }
+#bar { position: absolute; left: 0; right: 0; top: 0; height: 36px; display: flex; align-items: center; gap: 10px; padding: 0 12px;
+  background: var(--bar); border-bottom: 1px solid #26262a; color: var(--bar-muted); font-size: 13px; }
 #view { position: absolute; left: 0; right: 0; top: 36px; bottom: 0; overflow: hidden; }
-#stage { position: absolute; left: 50%; top: 50%; width: 640px; height: 710px; transform-origin: 50% 50%; }
-#bar button { flex: none; font: inherit; padding: 4px 10px; border: 1px solid var(--bar-line); border-radius: 6px; background: transparent; color: var(--bar-ink); cursor: pointer; }
+#stage { position: absolute; left: 50%; top: 50%; width: 1000px; height: 780px; transform-origin: 50% 50%; }
+#bar button { flex: none; font: inherit; padding: 4px 10px; border: 1px solid var(--bar-line); border-radius: 4px; background: var(--bar-button); color: var(--bar-ink); cursor: pointer; }
 #bar button:hover { border-color: var(--bar-muted); }
-#status { flex: 1; min-width: 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#status { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #status.note { color: var(--bar-ink); }
 #bar button.on { border-color: var(--bar-ink); }
 /* a newer release is out: the plugin found it (plugin/Source/UpdateCheck.h) */
 #update { flex: none; display: flex; }
 #update[hidden] { display: none; }
 #bar #update button { border-color: var(--accent); color: var(--accent); }
-#bar #update button:hover { background: rgba(255,210,63,.12); }
-#bar #updateOpen { border-radius: 6px 0 0 6px; }
-#bar #updateSkip { border-radius: 0 6px 6px 0; border-left: none; padding: 4px 8px; }
-/* a narrow window: "Update" alone, the version in its tooltip */
-@media (max-width: 470px) { #bar { gap: 6px; } #bar button { padding: 4px 7px; } #updateOpen .v { display: none; } }
+#bar #update button:hover { background: rgba(255,216,74,.12); }
+#bar #updateOpen { border-radius: 4px 0 0 4px; }
+#bar #updateSkip { border-radius: 0 4px 4px 0; border-left: none; padding: 4px 8px; }
 
-/* ---------------------------------------------------------------- the enclosure: face on top, footswitch below */
-#pedal { position: absolute; left: 20px; top: 10px; width: 600px; height: 690px; border-radius: 24px;
-  background: var(--body); color: var(--ink); box-shadow: 0 12px 32px rgba(0,0,0,.45); }
-#divider { position: absolute; left: 30px; right: 30px; top: 484px; height: 28px; display: flex; align-items: center; gap: 18px;
-  font-size: 20px; font-weight: 700; letter-spacing: .32em; }
-#divider::before, #divider::after { content: ""; flex: 1; height: 2px; background: var(--line); }
-#pad { position: absolute; left: 250px; top: 546px; width: 100px; height: 100px; border-radius: 50%; cursor: pointer; touch-action: none;
-  background: var(--control); box-shadow: 0 0 0 6px var(--control), inset 0 0 0 16px var(--control), inset 0 0 0 18px var(--control-down); }
-#pad.on { background: var(--accent); box-shadow: 0 0 0 6px var(--control), inset 0 0 0 16px var(--accent), inset 0 0 0 18px #c9a22a; }	/* the cap lights while the effect is on */
-#pad.down { filter: brightness(.85); }
-body.empty #face, body.empty #pad { opacity: .35; pointer-events: none; }
-
-/* ---------------------------------------------------------------- the face, laid out at 1000 x 860 and scaled */
-#face { position: absolute; left: 30px; top: 24px; width: 1000px; height: 860px; transform: scale(.54); transform-origin: 0 0; }
-#face .t { position: absolute; white-space: nowrap; }
-.title { font-size: 40px; font-weight: 700; letter-spacing: .08em; transform: translate(-50%, -50%); }
-.dot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--muted); }
-
-/* knobs: a charcoal disc with a light pointer */
-.knob { position: absolute; width: 128px; height: 128px; margin: -64px 0 0 -64px; border-radius: 50%; cursor: ns-resize; touch-action: none;
-  background: var(--control); }
-.knob .rot { position: absolute; inset: 0; border-radius: 50%; }
-.knob .ptr { position: absolute; left: 50%; top: 10px; width: 8px; height: 46px; margin-left: -4px; border-radius: 4px; background: var(--mark); }
-.val { position: absolute; transform: translate(-50%, -50%); padding: 4px 12px; border-radius: 6px; background: var(--control); color: var(--mark);
-  font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; visibility: hidden; pointer-events: none; }
-.val.show, .val.always { visibility: visible; }
-
+/* ---------------------------------------------------------------- the pedal, one drawing (see the script) */
+#face { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+#face text { font-family: var(--font); font-weight: 700; pointer-events: none; }
+body.empty #stage { opacity: .35; pointer-events: none; }
+.knob { cursor: ns-resize; touch-action: none; }
+.key, .opt, .slide { cursor: pointer; }
+.key { touch-action: none; }
+.knob, .key, .slide { outline: none; }
+/* only for the keyboard: a click does not take the focus (see focusable()) */
+.focus { display: none; fill: none; stroke: #ffd27a; stroke-width: 2; }
+:focus-visible > .focus { display: inline; }
+/* a knob's value, in the gap at the bottom of its scale while it is pointed at or turned */
+.val { visibility: hidden; pointer-events: none; }
+.knob:hover + .val, .knob:focus-visible + .val, .knob.drag + .val { visibility: visible; }
 /* names to pick from: the function knob's, the model's, trails' */
-.lab, .opts span { font-size: 28px; font-weight: 600; letter-spacing: .02em; color: var(--muted); cursor: pointer; }
-.lab { padding: 2px 0; }
-.note { height: 1.3em; vertical-align: -.22em; margin-left: .1em; overflow: visible; }
-.lab:hover, .opts span:hover { color: var(--ink); }
-.lab.on, .opts span.on { color: var(--accent); }
-.opts { transform: translate(-50%, -50%); }
-.opts span.sep { cursor: default; padding: 0 .35em; }
-.opts span.sep:hover { color: var(--muted); }
+.opt .hit { fill: transparent; }
+.opt .ink { fill: #fff; opacity: .9; }
+.opt:hover .ink { opacity: 1; }
+.opt.on .hit { fill: var(--key-dark); }
+.opt.on .ink { fill: var(--accent); opacity: 1; }
+.slide .thumb { transition: transform .1s; }
+#tap .cap { transition: transform .07s; }
+#tap.down .cap { transform: translateY(3px); }
+#pad.down { filter: brightness(.9); }
+/* the light: green while the effect is on, brighter on each repeat; in bypass dark, amber on each */
+#led { fill: #4b3c20; }
+#led.beat { fill: var(--bypass); }
+#led.on { fill: #2c9a45; }
+#led.on.beat { fill: #8dffa0; }
 
-/* slide switches and the tap button */
-.slide { position: absolute; height: 44px; margin-top: -22px; border-radius: 6px; cursor: pointer; background: var(--control); }
-.slide .thumb { position: absolute; top: 4px; width: 40px; height: 36px; border-radius: 4px; background: var(--mark); }
-#tap { position: absolute; left: 430px; top: 700px; width: 140px; height: 56px; border-radius: 6px; cursor: pointer; touch-action: none;
-  background: var(--control); }
-#tap.down { background: var(--control-down); }
-
-/* Tape tuning: a charcoal panel over the lower part of the pedal, in the stage so that it scales with it */
-#tune { display: none; position: absolute; left: 36px; top: 492px; width: 568px; height: 192px; padding: 8px 16px 0; border-radius: 6px;
-  background: var(--control); color: var(--mark); font-size: 13px; }
+/* Tape tuning: over the strip and the top of the treadle, clear of every knob and of the footswitch's word, so that both
+   stay in use; in the stage so that it scales with it */
+#tune { display: none; position: absolute; left: 46px; top: 386px; width: 908px; height: 266px; padding: 22px 28px; border-radius: 8px;
+  background: #1d1e21; color: var(--cream); font-size: 17px; }
 #tune.open { display: block; }
-body.empty #tune { opacity: .35; pointer-events: none; }
-#tune .head { display: flex; align-items: center; gap: 12px; height: 28px; }
-#tune .head b { font-size: 14px; letter-spacing: .14em; }
-#tune .head span { flex: 1; min-width: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#tune .head button { flex: none; font: inherit; padding: 2px 10px; border: 1px solid var(--control-down); border-radius: 6px; background: transparent;
-  color: var(--mark); cursor: pointer; }
-#tune .head button:hover { border-color: var(--muted); }
-#tune .row { display: grid; grid-template-columns: 128px 1fr 84px; align-items: center; height: 30px; }
-#tune .row .name { font-weight: 600; letter-spacing: .06em; color: var(--muted); }
-#tune .row .num { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+#tune .head { display: flex; align-items: center; gap: 12px; height: 40px; margin-bottom: 20px; }
+#tune .head b { font-size: 20px; }
+#tune .head span { flex: 1; min-width: 0; color: var(--bar-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tune .head button { flex: none; font: inherit; padding: 6px 14px; border: 1px solid var(--bar-line); border-radius: 4px; background: var(--bar-button);
+  color: var(--cream); cursor: pointer; }
+#tune .head button:hover { border-color: var(--bar-muted); }
+#tune .rows { display: grid; grid-template-columns: 1fr 1fr; column-gap: 44px; row-gap: 14px; }
+#tune .row { display: grid; grid-template-columns: 112px 1fr 82px; align-items: center; height: 44px; }
+#tune .row .num { text-align: right; font-variant-numeric: tabular-nums; }
 #tune.off .row { opacity: .4; }
-.sl { position: relative; height: 30px; cursor: ew-resize; touch-action: none; }
-.sl::before { content: ""; position: absolute; left: 0; right: 0; top: 13px; height: 4px; border-radius: 2px; background: var(--control-down); }
-.sl .thumb { position: absolute; top: 5px; width: 10px; height: 20px; border-radius: 3px; background: var(--mark); }
+.sl { position: relative; height: 44px; cursor: ew-resize; touch-action: none; }
+.sl::before { content: ""; position: absolute; left: 0; right: 0; top: 19px; height: 6px; border-radius: 3px; background: var(--key-light); }
+.sl .thumb { position: absolute; top: 9px; width: 14px; height: 26px; border-radius: 3px; background: var(--metal-light); }
 
 /* no firmware installed yet: what it is, where it comes from, how to add it */
 #drop { display: none; position: absolute; left: 0; right: 0; top: 36px; bottom: 0; padding: 12px; z-index: 6; overflow: auto; align-items: center; justify-content: center; text-align: center; }
@@ -153,29 +135,17 @@ body.preview #drop .close { display: block; }
 </head>
 <body class="empty">
 <div id="bar">
-  <button id="add" title="Add the firmware (flash image) read from an Echo Park">Add firmware&hellip;</button>
-  <button id="about">About</button>
-  <button id="tunebtn" title="Tape's wow and flutter, which the pedal has no knobs for">Tape tuning</button>
   <span id="status"></span>
   <span id="update" hidden><button id="updateOpen"></button><button id="updateSkip" title="Skip this version: no reminder until the next one">&times;</button></span>
+  <button id="add" title="Add the firmware (flash image) read from an Echo Park">Add firmware&hellip;</button>
+  <button id="tunebtn" title="Tape's wow and flutter, which the pedal has no knobs for">Tape tuning</button>
+  <button id="about">About</button>
 </div>
 <div id="view"><div id="stage">
-  <div id="pedal">
-    <div id="face">
-      <div class="t title" style="left: 186px; top: 650px">MODEL</div>
-      <div class="slide" id="model" style="left: 124px; top: 728px; width: 124px"><div class="thumb"></div></div>
-      <div class="t opts" id="modelopts" style="left: 186px; top: 800px"></div>
-      <div class="t title" style="left: 500px; top: 650px">TAP</div>
-      <div id="tap" title="Tap tempo"></div>
-      <div class="t title" style="left: 814px; top: 650px">TRAILS</div>
-      <div class="slide" id="trails" style="left: 766px; top: 728px; width: 96px"><div class="thumb"></div></div>
-      <div class="t opts" id="trailsopts" style="left: 814px; top: 800px"></div>
-    </div>
-    <div id="divider">ECHO DOCK</div>
-    <div id="pad" title="Footswitch: effect on and off" role="button" aria-pressed="false" aria-label="Effect off"></div>
-  </div>
+  <svg id="face" viewBox="0 0 1000 780" xmlns="http://www.w3.org/2000/svg"></svg>
   <div id="tune">
-    <div class="head"><b>TAPE TUNING</b><span id="tunenote"></span><button id="tunereset" title="All five back to the measured settings">Reset</button><button id="tuneclose">Close</button></div>
+    <div class="head"><b>Tape tuning</b><span id="tunenote"></span><button id="tunereset" title="All five back to the measured settings">Reset</button><button id="tuneclose">Close</button></div>
+    <div class="rows"></div>
   </div>
 </div></div>
 <div id="drop"><div class="box">
@@ -213,32 +183,21 @@ body.preview #drop .close { display: block; }
 <script>
 "use strict";
 // Function knob positions, clockwise (owner's manual); 11 positions 30 degrees apart, Normal at 7 o'clock.
-// Note symbols, drawn as SVG so they read at any size: a quarter, a dotted 8th, and an 8th marked as a triplet.
-// One 24-unit-high drawing: the head sits on the baseline, the stem rises to the cap height and above.
-function note({ flag = false, dot = false, three = false } = {}) {
-  let w = 11, g = '<ellipse cx="5" cy="19.6" rx="4.6" ry="3.3" transform="rotate(-22 5 19.6)"/><rect x="8.2" y="1" width="2" height="18.6"/>';
-  if (flag) { g += '<path d="M10.2 1 C10.8 5.5 16.6 7.6 15.4 14 C14.8 10.4 12.8 8.8 10.2 8.4 Z"/>'; w = 16; }
-  if (dot) { g += '<circle cx="16" cy="19.6" r="2.1"/>'; w = 18.5; }
-  if (three) { g += '<text x="16.5" y="9" font-size="10" font-weight="700" font-family="inherit">3</text>'; w = 23; }
-  return `<svg class="note" viewBox="0 0 ${w} 24" style="width: ${(w / 24 * 1.3).toFixed(3)}em" fill="currentColor" aria-hidden="true">${g}</svg>`;
-}
-const FUNCS = [`NORMAL (TAP ${note()})`, `TAP ${note({ flag: true, three: true })}`, `TAP ${note({ flag: true, dot: true })}`, "SLAP", "SWELL",
-  "SWEEP", "DUCKING", "MULTI 1", "MULTI 2", "PING PONG", "REVERSE"];
+// Each: its name, the note symbol after it (see note()) and what follows that.
+const FUNCS = [["NORMAL (TAP", "quarter", ")"], ["TAP", "eighth", "3"], ["TAP", "dotted"], ["SLAP"], ["SWELL"],
+  ["SWEEP"], ["DUCKING"], ["MULTI 1"], ["MULTI 2"], ["PING PONG"], ["REVERSE"]];
 const FUNC_TITLES = ["Normal: taps are quarter notes", "Tap quarter notes, echoes in 8th note triplets", "Tap quarter notes, echoes in dotted 8ths",
   "Slap: 10-150 ms on the knob, taps give 16ths", "Swell: auto volume swell", "Sweep: a sweeping filter in the repeats",
   "Ducking: echoes drop while you play", "Multi 1: rhythmic multi-tap", "Multi 2: another multi-tap pattern",
   "Ping Pong: left and right in turn", "Reverse: backwards echoes"];
-const FUNC_KNOB = [658, 437];
-// each name sits on a circle round the knob, in line with its position: those on the left end there, those on the right
-// start there, the top one is centred on it
-const FUNC_R = 122;
 const MODELS = ["TAPE", "DIGITAL", "ANALOG"];
-// id, name, knob centre, title height
-const KNOBS = [["mix", "MIX", 186, 158, 38], ["repeat", "REPEAT", 500, 158, 38], ["time", "TIME", 814, 158, 38], ["mod", "MOD", 186, 441, 318]];
+// id, name, knob centre
+const KNOBS = [["mix", "MIX", 132, 136], ["repeat", "REPEAT", 312, 136], ["time", "TIME", 492, 136], ["mod", "MOD", 132, 306]];
 const S = { k: { mix: 0.4, repeat: 0.35, time: 0.45, mod: 0 }, func: 0, model: 1, trails: false, on: true,
   delay: 500, tapped: false, installed: false, version: "" };
 const $ = (q) => document.querySelector(q);
 const face = $("#face");
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // ---------------------------------------------------------------- host bridge
 // UI -> host: event "echodock" {type: param {id, value} | gesture {id, begin} | choice {id, value} | toggle {id, value}
@@ -258,142 +217,269 @@ const msKnob = (ms, f) => { const [lo, hi] = f === 3 ? [10, 150] : [53, 2235]; r
 // only the drawing moves, the parameter stays, and turning the knob carries on from there, which takes over from the
 // taps without a jump.
 const shown = (id) => id === "time" && S.tapped ? msKnob(S.delay, S.func) : S.k[id];
-function knobText(id) {
-  const v = S.k[id];
-  if (id === "time") return S.tapped ? `${Math.round(S.delay)} ms (tap)` : `${Math.round(knobMs(v, S.func))} ms`;
-  return Math.round(v * 100);
+const delayMs = () => S.tapped ? S.delay : knobMs(S.k.time, S.func);
+const knobText = (id) => id === "time" ? `${Math.round(delayMs())} ms${S.tapped ? " tap" : ""}` : (S.k[id] * 10).toFixed(1);
+
+// ---------------------------------------------------------------- drawing
+function el(tag, attrs, parent, content) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (content != null) e.textContent = content;
+  return parent.appendChild(e);
 }
+const rect = (x, y, width, height, rx, fill, parent, more) => el("rect", { x, y, width, height, rx, fill, ...more }, parent);
+const circle = (cx, cy, r, fill, parent, more) => el("circle", { cx, cy, r, fill, ...more }, parent);
+// text widened or narrowed by sx: the pedal's wide and condensed lettering, without a font file
+const text = (s, x, y, size, sx, parent, more) => el("text", { transform: `translate(${x} ${y}) scale(${sx} 1)`, "font-size": size,
+  "text-anchor": "middle", fill: "#fff", ...more }, parent, s);
+const title = (s, x, y) => text(s, x, y, 21, 1.22, face);
+// a lit top edge, a shaded bottom one, and the metal between
+function metal(d, parent) {
+  el("path", { d, fill: "var(--metal-dark)", transform: "translate(0 6)" }, parent);
+  el("path", { d, fill: "var(--metal-light)" }, parent);
+  el("path", { d, fill: "var(--metal)", transform: "translate(0 5)" }, parent);
+}
+// Reached with Tab, not with a click: a click that took the focus would leave the host's space bar pressing the button
+function focusable(g, role, label) {
+  g.setAttribute("tabindex", 0); g.setAttribute("role", role); g.setAttribute("aria-label", label);
+  g.addEventListener("mousedown", (e) => e.preventDefault());
+}
+function button(g, label, onDown) {
+  focusable(g, "button", label);
+  g.addEventListener("pointerdown", (e) => { g.setPointerCapture(e.pointerId); g.classList.add("down"); onDown(); });
+  const up = () => g.classList.remove("down");
+  g.addEventListener("pointerup", up);
+  g.addEventListener("pointercancel", up);
+  g.addEventListener("keydown", (e) => {
+    if (e.key !== " " && e.key !== "Enter") return;
+    e.preventDefault();
+    if (!e.repeat) onDown();
+  });
+}
+const arrow = (e) => ({ ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 })[e.key] || 0;
 
 // ---------------------------------------------------------------- knobs
-function add(cls, x, y, html = "") {
-  const el = document.createElement("div");
-  el.className = cls;
-  el.style.left = x + "px"; el.style.top = y + "px";
-  el.innerHTML = html;
-  face.appendChild(el);
-  return el;
+const turns = {};	// id -> (degrees) => turns that knob
+// a black disc with a grip across it and a light pointer; its shadow stays where it is
+function drawKnob(x, y, r, parent) {
+  circle(x + r * .11, y + r * .15, r * 1.02, "var(--panel-dark)", parent);
+  circle(x, y, r, "var(--key-dark)", parent);
+  const g = el("g", {}, parent), R = r * .97, w = r * .34, h = Math.sqrt(R * R - w * w);
+  circle(x, y, r * .8, "var(--key)", g);
+  el("path", { d: `M${x - w},${y - h}A${R},${R} 0 0 1 ${x + w},${y - h}L${x + w * .86},${y + h}A${R},${R} 0 0 1 ${x - w * .86},${y + h}Z`,
+    fill: "var(--key-light)" }, g);
+  el("line", { x1: x, y1: y - r * .84, x2: x, y2: y - r * .2, stroke: "var(--mark)", "stroke-width": r * .13, "stroke-linecap": "round" }, g);
+  circle(x, y, r * 1.16, "none", parent, { class: "focus" });
+  return (deg) => g.setAttribute("transform", `rotate(${deg} ${x} ${y})`);
 }
-const knobHtml = '<div class="rot"><div class="ptr"></div></div>';
 const kAngle = (v) => -150 + v * 300;
-function buildKnobs() {
-  for (const [id, name, x, y, ty] of KNOBS) {
-    add("t title", x, ty, name);
-    for (let i = 0; i <= 10; ++i) {
-      const a = (-150 + i * 30) * Math.PI / 180;
-      add("dot", x + Math.sin(a) * 88, y - Math.cos(a) * 88);
-    }
-    const k = add("knob", x, y, knobHtml);
-    k.dataset.id = id;
-    const val = add("t val", x, y + 118);
-    val.dataset.id = id;
-    let y0 = 0, v0 = 0, drag = false;
-    k.addEventListener("pointerenter", () => val.classList.add("show"));
-    k.addEventListener("pointerleave", () => { if (!drag) val.classList.remove("show"); });
-    k.addEventListener("pointerdown", (e) => {
-      k.setPointerCapture(e.pointerId); y0 = e.clientY; v0 = shown(id); drag = true;
-      val.classList.add("show");
-      bridge.send("gesture", { id, begin: true });
-    });
-    k.addEventListener("pointermove", (e) => {
-      if (!k.hasPointerCapture(e.pointerId)) return;
-      setKnob(id, Math.min(1, Math.max(0, v0 + (y0 - e.clientY) / (e.shiftKey ? 800 : 200))), true);
-    });
-    const end = (e) => {
-      drag = false;
-      if (!k.matches(":hover")) val.classList.remove("show");
-      if (k.hasPointerCapture(e.pointerId)) { k.releasePointerCapture(e.pointerId); bridge.send("gesture", { id, begin: false }); }
-    };
-    k.addEventListener("pointerup", end);
-    k.addEventListener("pointercancel", end);
-    k.addEventListener("dblclick", () => setKnob(id, 0.5, true));
-    k.addEventListener("wheel", (e) => { e.preventDefault(); setKnob(id, Math.min(1, Math.max(0, shown(id) - Math.sign(e.deltaY) * 0.02)), true); }, { passive: false });
+function buildKnob(id, name, x, y) {
+  const r = 45, clamp = (v) => Math.min(1, Math.max(0, v));
+  title(name, x, y - 74);
+  for (let i = 0; i <= 10; ++i) {
+    const a = kAngle(i / 10) * Math.PI / 180;
+    circle(x + Math.sin(a) * r * 1.42, y - Math.cos(a) * r * 1.42, 2.5, "#fff", face);
   }
-  // the delay time is always shown: it is what tap tempo sets
-  document.querySelector('.val[data-id="time"]').classList.add("always");
+  const k = el("g", { class: "knob", "data-id": id, "aria-valuemin": 0, "aria-valuemax": 1 }, face);
+  turns[id] = drawKnob(x, y, r, k);
+  focusable(k, "slider", name);
+  if (id !== "time") {	// the strip always shows the delay time
+    const val = el("g", { class: "val" }, face);
+    rect(x - 25, y + 49.5, 50, 24, 5, "var(--key-dark)", val);
+    text("", x, y + 67, 16, 1, val, { "data-val": id });
+  }
+  let y0 = 0, v0 = 0;
+  k.addEventListener("pointerdown", (e) => {
+    k.setPointerCapture(e.pointerId); y0 = e.clientY; v0 = shown(id);
+    k.classList.add("drag");
+    bridge.send("gesture", { id, begin: true });
+  });
+  k.addEventListener("pointermove", (e) => {
+    if (k.hasPointerCapture(e.pointerId)) setKnob(id, clamp(v0 + (y0 - e.clientY) / (e.shiftKey ? 800 : 200)), true);
+  });
+  const end = (e) => {
+    k.classList.remove("drag");
+    if (k.hasPointerCapture(e.pointerId)) { k.releasePointerCapture(e.pointerId); bridge.send("gesture", { id, begin: false }); }
+  };
+  k.addEventListener("pointerup", end);
+  k.addEventListener("pointercancel", end);
+  k.addEventListener("dblclick", () => setKnob(id, 0.5, true));
+  k.addEventListener("wheel", (e) => { e.preventDefault(); setKnob(id, clamp(shown(id) - Math.sign(e.deltaY) * 0.02), true); }, { passive: false });
+  k.addEventListener("keydown", (e) => {
+    const d = arrow(e);
+    if (d) { e.preventDefault(); setKnob(id, clamp(shown(id) + d * (e.shiftKey ? 0.005 : 0.02)), true); }
+  });
 }
 function renderKnob(id) {
-  const k = document.querySelector(`.knob[data-id="${id}"]`);
+  const k = document.querySelector(`.knob[data-id="${id}"]`), t = knobText(id);
   if (!k) return;
-  k.querySelector(".rot").style.transform = `rotate(${kAngle(shown(id))}deg)`;
-  document.querySelector(`.val[data-id="${id}"]`).textContent = knobText(id);
+  turns[id](kAngle(shown(id)));
+  k.setAttribute("aria-valuenow", shown(id).toFixed(3));
+  k.setAttribute("aria-valuetext", t);
+  document.querySelector(`[data-val="${id}"]`).textContent = t;
 }
 function setKnob(id, v, fromUi) {
   S.k[id] = v;
   if (fromUi && id === "time") S.tapped = false;	// turning Time takes over from the taps; the host confirms with setTempo
   renderKnob(id);
+  if (id === "time") retime();
   if (fromUi) bridge.send("param", { id, value: v });
 }
 
 // ---------------------------------------------------------------- function knob
+// Note symbols, drawn so that they look alike everywhere: a quarter, an eighth (its triplet's 3 is text) and a dotted 8th
+function note(kind, x, scale, parent) {
+  const g = el("g", { class: "ink", transform: `translate(${x} ${-20.6 * scale / 1.05}) scale(${scale})` }, parent);
+  el("ellipse", { cx: 5, cy: 17.6, rx: 4.6, ry: 3.4, transform: "rotate(-22 5 17.6)" }, g);
+  el("rect", { x: 7.6, y: 0, width: 2.2, height: 17 }, g);
+  if (kind !== "quarter") el("path", { d: "M9.8 0C10.4 4.5 16 6.6 15 13 14.4 9.4 12.4 7.8 9.8 7.4Z" }, g);
+  if (kind === "dotted") el("circle", { cx: 15, cy: 18, r: 2.2 }, g);
+  return (kind === "quarter" ? 11 : 17) * scale;	// its width
+}
+// a function's name at (x, y), which is its end, middle or start
+function buildFuncName(i, x, y, anchor) {
+  const [name, sign, after] = FUNCS[i], size = 21, sx = .84;
+  const g = el("g", { class: "opt func" }, face), hit = el("rect", { class: "hit" }, g);
+  el("title", {}, g, FUNC_TITLES[i]);
+  const put = (s, at, dy, z) => text(s, at, dy, z, sx, g, { class: "ink", "text-anchor": "start" }).getComputedTextLength() * sx;
+  let w = put(name, 0, 0, size);
+  if (sign) w += 4 + note(sign, w + 4, 1.09, g);
+  if (after) w += after === "3" ? put(after, w, 2.5, 15) : put(after, w, 0, size);
+  for (const [k, v] of Object.entries({ x: -6, y: -20.6, width: w + 12, height: 26.7, rx: 4 })) hit.setAttribute(k, v);
+  g.setAttribute("transform", `translate(${anchor === "end" ? x - w : anchor === "middle" ? x - w / 2 : x} ${y})`);
+  g.addEventListener("click", () => setFunc(i, true));
+}
 const fAngle = (i) => -150 + i * 30;
-function buildFunc() {
-  FUNCS.forEach((name, i) => {
-    const a = fAngle(i) * Math.PI / 180, sx = Math.sin(a), r = FUNC_R + (Math.abs(sx) < 0.1 ? 26 : 0);	// the top one clears its neighbours
-    const l = add("t lab", FUNC_KNOB[0] + sx * r, FUNC_KNOB[1] - Math.cos(a) * r);
-    l.innerHTML = name;
-    l.title = FUNC_TITLES[i];
-    l.style.transform = `translate(${sx < -0.1 ? -100 : sx > 0.1 ? 0 : -50}%, -50%)`;
-    l.addEventListener("click", () => setFunc(i, true));
+function buildFunc(x, y) {
+  FUNCS.forEach((_, i) => {
+    const a = fAngle(i) * Math.PI / 180, top = i === 5, r = top ? 93 : 83;	// the top one clears its neighbours
+    buildFuncName(i, top ? x : x + Math.sin(a) * 87, y - Math.cos(a) * r + 7.5, top ? "middle" : i < 5 ? "end" : "start");
   });
-  const k = add("knob", FUNC_KNOB[0], FUNC_KNOB[1], knobHtml);
-  k.id = "funcknob";
-  k.style.cursor = "grab";
+  const k = el("g", { class: "knob", id: "funcknob", "aria-valuemin": 0, "aria-valuemax": 10 }, face);
+  turns.func = drawKnob(x, y, 48, k);
+  focusable(k, "slider", "Function");
+  const pick = (f) => { f = Math.min(10, Math.max(0, f)); if (f !== S.func) setFunc(f, true); };
   let y0 = 0, f0 = 0;
   k.addEventListener("pointerdown", (e) => { k.setPointerCapture(e.pointerId); y0 = e.clientY; f0 = S.func; });
-  k.addEventListener("pointermove", (e) => {
-    if (!k.hasPointerCapture(e.pointerId)) return;
-    const f = Math.min(10, Math.max(0, f0 + Math.round((y0 - e.clientY) / 16)));
-    if (f !== S.func) setFunc(f, true);
-  });
+  k.addEventListener("pointermove", (e) => { if (k.hasPointerCapture(e.pointerId)) pick(f0 + Math.round((y0 - e.clientY) / 16)); });
   k.addEventListener("pointerup", (e) => k.releasePointerCapture(e.pointerId));
-  k.addEventListener("wheel", (e) => {
-    e.preventDefault();
-    const f = Math.min(10, Math.max(0, S.func - Math.sign(e.deltaY)));
-    if (f !== S.func) setFunc(f, true);
-  }, { passive: false });
+  k.addEventListener("wheel", (e) => { e.preventDefault(); pick(S.func - Math.sign(e.deltaY)); }, { passive: false });
+  k.addEventListener("keydown", (e) => { const d = arrow(e); if (d) { e.preventDefault(); pick(S.func + d); } });
 }
 function setFunc(i, fromUi) {
   S.func = i;
-  $("#funcknob .rot").style.transform = `rotate(${fAngle(i)}deg)`;
-  document.querySelectorAll("#face .lab").forEach((el, n) => el.classList.toggle("on", n === i));
+  turns.func(fAngle(i));
+  $("#funcknob").setAttribute("aria-valuenow", i);
+  $("#funcknob").setAttribute("aria-valuetext", FUNC_TITLES[i]);
+  document.querySelectorAll("#face .func").forEach((n, k) => n.classList.toggle("on", k === i));
   renderKnob("time");
+  retime();
   if (fromUi) bridge.send("choice", { id: "function", value: i });
 }
 
 // ---------------------------------------------------------------- slide switches
-function buildSlide(sel, opts, onPick) {
-  const el = $(sel), names = $(sel + "opts");
-  names.innerHTML = opts.map((o) => `<span>${o}</span>`).join('<span class="sep">&middot;</span>');
-  names.querySelectorAll("span:not(.sep)").forEach((s, i) => s.addEventListener("click", () => onPick(i)));
-  el.addEventListener("click", (e) => {
-    const r = el.getBoundingClientRect();
-    onPick(Math.min(opts.length - 1, Math.floor((e.clientX - r.left) / r.width * opts.length)));
+// A switch centred on x, and under it its positions' names in equal cells on one strip, so that the row is symmetrical
+// whatever the names' lengths. Returns render(position).
+const STEP = 42;	// from one position to the next, the same on both switches
+function buildSlide(name, x, opts, cell, get, onPick) {
+  const n = opts.length, w = STEP * n, X = x - w / 2, Y = 263, C = x - cell * n / 2;
+  title(name, x, 232);
+  const g = el("g", { class: "slide" }, face);
+  rect(X - 2, Y - 2, w + 4, 34, 3, "#4a8d56", g);
+  rect(X, Y, w, 30, 2, "#070808", g);
+  const thumb = el("g", { class: "thumb" }, g);
+  rect(X + 3, Y + 3, STEP - 6, 24, 2, "var(--metal-light)", thumb);
+  for (let i = 0; i < 3; ++i) rect(X + 13.5 + i * 6.3, Y + 7, 2.5, 16, 0, "var(--metal-dark)", thumb);
+  rect(X - 5, Y - 5, w + 10, 40, 5, "none", g, { class: "focus" });
+  focusable(g, "slider", name);
+  g.setAttribute("aria-valuemin", 0); g.setAttribute("aria-valuemax", n - 1);
+  g.addEventListener("click", (e) => {
+    const b = g.getBoundingClientRect();
+    onPick(n === 2 ? 1 - get() : Math.min(n - 1, Math.max(0, Math.floor((e.clientX - b.left) / b.width * n))));
   });
+  g.addEventListener("keydown", (e) => {
+    const d = arrow(e), to = Math.min(n - 1, Math.max(0, get() + d));
+    if (d) { e.preventDefault(); if (to !== get()) onPick(to); }
+  });
+  rect(C, 309, cell * n, 25, 5, "var(--panel-dark)", face);
+  const names = opts.map((o, i) => {
+    const c = el("g", { class: "opt" }, face);
+    rect(C + i * cell, 309, cell, 25, 5, null, c, { class: "hit" }).removeAttribute("fill");
+    text(o, C + (i + .5) * cell, 326.7, 14.5, .84, c, { class: "ink" });
+    c.addEventListener("click", () => onPick(i));
+    return c;
+  });
+  return (i) => {
+    thumb.style.transform = `translateX(${i * STEP}px)`;
+    g.setAttribute("aria-valuenow", i); g.setAttribute("aria-valuetext", opts[i]);
+    names.forEach((c, k) => c.classList.toggle("on", k === i));
+  };
 }
-function renderSlide(sel, n, i) {
-  const el = $(sel), w = parseFloat(el.style.width);
-  el.querySelector(".thumb").style.left = `${4 + (w - 48) * i / (n - 1)}px`;
-  $(sel + "opts").querySelectorAll("span:not(.sep)").forEach((s, k) => s.classList.toggle("on", k === i));
-}
+let renderModel, renderTrails;
 function setModel(i, fromUi) {
-  S.model = i; renderSlide("#model", 3, i);
+  S.model = i; renderModel(i);
   showTuneModel();
   if (fromUi) bridge.send("choice", { id: "model", value: i });
 }
 function setTrails(on, fromUi) {
-  S.trails = on; renderSlide("#trails", 2, on ? 1 : 0);
+  S.trails = on; renderTrails(on ? 1 : 0);
   if (fromUi) bridge.send("toggle", { id: "trails", value: on });
+}
+
+// ---------------------------------------------------------------- the pedal
+function buildFace() {
+  // the body and its panel
+  metal("M40,8H960Q984,8 984,32V170L996,182V320L984,332V474Q984,484 974,484H26Q16,484 16,474V332L4,320V182L16,170V32Q16,8 40,8Z", face);
+  rect(41, 27, 918, 438, 12, "var(--key-dark)", face);
+  rect(46, 32, 908, 428, 8, "var(--panel)", face);
+  for (const k of KNOBS) buildKnob(...k);
+  buildFunc(766, 152);
+  renderModel = buildSlide("MODEL", 312, MODELS, 64, () => S.model, (i) => setModel(i, true));
+  renderTrails = buildSlide("TRAILS", 492, ["OFF", "ON"], 44, () => S.trails ? 1 : 0, (i) => setTrails(i === 1, true));
+
+  const t = el("g", { id: "tap", class: "key" }, face);
+  rect(651, 293, 230, 62, 6, "var(--panel-dark)", t);
+  const cap = el("g", { class: "cap" }, t);
+  rect(651, 289, 230, 62, 6, "var(--key)", cap);
+  rect(656, 293, 220, 52, 4, "var(--key-light)", cap);
+  text("TAP", 766, 327, 23, 1, cap, { "letter-spacing": 1 });
+  rect(647, 285, 238, 74, 9, "none", t, { class: "focus" });
+  button(t, "Tap tempo", tap);
+
+  // the strip: the light, the name, the delay time
+  rect(70, 396, 860, 48, 24, "var(--cream)", face);
+  circle(99, 420, 18.8, "var(--key-dark)", face);
+  circle(99, 420, 14, null, face, { id: "led" }).removeAttribute("fill");
+  text("ECHO DOCK", 258, 431, 29, 1.32, face, { fill: "var(--panel-dark)", "letter-spacing": 1 });
+  rect(750, 404, 164, 32, 5, "#16241a", face);
+  text("", 832, 426, 19, 1, face, { fill: "#b9f0c1", "data-val": "time" });
+
+  // the treadle, on two hinges: the pad's rubber carries Echo Dock's emblem, a note and its repeats dying away
+  const p = el("g", { id: "pad", class: "key" }, face);
+  const tray = (x, y, b, R) => `M${x + 18},${y}H${982 - x}Q${1000 - x},${y} ${1000 - x},${y + 18}V${b - R}Q${1000 - x},${b} ${1000 - x - R},${b}H${x + R}Q${x},${b} ${x},${b - R}V${y + 18}Q${x},${y} ${x + 18},${y}Z`;
+  metal(tray(18, 498, 764, 120), p);
+  el("path", { d: tray(58, 548, 728, 88), fill: "var(--key-dark)" }, p);
+  el("path", { d: tray(58, 554, 728, 88), fill: "var(--key)" }, p);
+  for (let i = 0; i < 6; ++i) { const h = 52 * Math.pow(.78, i); rect(445.4 + i * 20, 622 - h / 2, 8.8, h, 4.4, "#55585e", p); }
+  text("", 500, 694, 27, 1.1, p, { id: "state" });
+  el("path", { d: tray(58, 548, 728, 88), class: "focus" }, p);
+  button(p, "Effect on", () => { if (bridge.live) bridge.send("footswitch"); else setOn(!S.on); });
+  for (const x of [196, 654]) {
+    rect(x - 5, 484, 160, 54, 4, "var(--metal-deep)", face);
+    rect(x, 472, 150, 60, 4, "var(--metal)", face);
+    for (let i = 0; i < 4; ++i) rect(x + 4, 487 + i * 9, 142, 4, 2, "var(--metal-dark)", face);
+  }
 }
 
 // ---------------------------------------------------------------- Tape tuning
 // What lies behind Mod on Tape, in its own units. The host has each as a parameter from 0 to 1 over the same range:
 // id, name, unit, min, max, default, by ratio (log), decimals, title. As ep::TapeTuneInfos in core/controller.h.
 const TUNE = [
-  ["tapeWowDepth", "WOW DEPTH", "ms", 0, 30, 15.25, false, 2, "The slow wander of the delay time, with Mod at the maximum. Less Mod gives less of it"],
-  ["tapeWowTime", "WOW TIME", "s", 0.5, 12, 5.8, true, 2, "How long each wow value is held"],
-  ["tapeFlutterDepth", "FLUTTER DEPTH", "ms", 0, 2, 0.25, false, 2, "The fast, small steps of the delay time, with Mod at the maximum"],
-  ["tapeFlutterTime", "FLUTTER TIME", "ms", 10, 500, 70, true, 0, "How long each flutter value is held"],
-  ["tapeGlide", "GLIDE", "ms", 1, 200, 8, true, 1, "How fast the delay time moves to each new value"],
+  ["tapeWowDepth", "Wow depth", "ms", 0, 30, 15.25, false, 2, "The slow wander of the delay time, with Mod at the maximum. Less Mod gives less of it"],
+  ["tapeWowTime", "Wow time", "s", 0.5, 12, 5.8, true, 2, "How long each wow value is held"],
+  ["tapeFlutterDepth", "Flutter depth", "ms", 0, 2, 0.25, false, 2, "The fast, small steps of the delay time, with Mod at the maximum"],
+  ["tapeFlutterTime", "Flutter time", "ms", 10, 500, 70, true, 0, "How long each flutter value is held"],
+  ["tapeGlide", "Glide", "ms", 1, 200, 8, true, 1, "How fast the delay time moves to each new value"],
 ];
 const tuneValue = ([, , , lo, hi, , log], n) => log ? lo * Math.pow(hi / lo, n) : lo + (hi - lo) * n;
 const tuneNorm = ([, , , lo, hi, , log], v) => log ? Math.log(v / lo) / Math.log(hi / lo) : (v - lo) / (hi - lo);
@@ -401,7 +487,7 @@ const T = Object.fromEntries(TUNE.map((t) => [t[0], tuneNorm(t, t[5])]));	// 0..
 function renderTune(id) {
   const t = TUNE.find((x) => x[0] === id), row = document.querySelector(`#tune .row[data-id="${id}"]`);
   if (!row) return;
-  row.querySelector(".thumb").style.left = `calc(${T[id]} * (100% - 10px))`;
+  row.querySelector(".thumb").style.left = `calc(${T[id]} * (100% - 14px))`;
   row.querySelector(".num").textContent = `${tuneValue(t, T[id]).toFixed(t[7])} ${t[2]}`;
 }
 function setTune(id, n, fromUi) {
@@ -411,7 +497,7 @@ function setTune(id, n, fromUi) {
 }
 function showTuneModel() {
   $("#tune").classList.toggle("off", S.model !== 0);
-  $("#tunenote").textContent = S.model === 0 ? "" : "works on the Tape model only";
+  $("#tunenote").textContent = S.model === 0 ? "" : "These only affect the Tape model";
 }
 function buildTune() {
   const box = $("#tune");
@@ -419,7 +505,7 @@ function buildTune() {
     const id = t[0], row = document.createElement("div");
     row.className = "row"; row.dataset.id = id; row.title = t[8];
     row.innerHTML = `<div class="name">${t[1]}</div><div class="sl"><div class="thumb"></div></div><div class="num"></div>`;
-    box.appendChild(row);
+    box.querySelector(".rows").appendChild(row);
     // dragged from where it is, by the distance moved: a click does not make it jump. Shift for fine steps
     const sl = row.querySelector(".sl");
     let x0 = 0, n0 = 0;
@@ -445,23 +531,46 @@ function buildTune() {
   return open;
 }
 
-// ---------------------------------------------------------------- footswitch, tap
-function press(el, onDown) {
-  el.addEventListener("pointerdown", (e) => { el.setPointerCapture(e.pointerId); el.classList.add("down"); onDown(); });
-  const up = () => el.classList.remove("down");
-  el.addEventListener("pointerup", up);
-  el.addEventListener("pointercancel", up);
-}
-function setupFeet() {
-  press($("#pad"), () => { if (bridge.live) bridge.send("footswitch"); else setOn(!S.on); });
-  press($("#tap"), () => bridge.send("tap"));
-}
+// ---------------------------------------------------------------- footswitch, tap, light
 function setOn(on) {
   S.on = on;
-  const pad = $("#pad");
-  pad.classList.toggle("on", on);
+  const pad = $("#pad"), word = $("#state");
   pad.setAttribute("aria-pressed", on);
   pad.setAttribute("aria-label", on ? "Effect on" : "Effect off");
+  word.textContent = on ? "On" : "Bypassed";
+  word.setAttribute("fill", on ? "var(--cream)" : "var(--bypass)");
+  $("#led").classList.toggle("on", on && S.installed);
+}
+function tap() {
+  bridge.send("tap");
+  beat();
+  if (!bridge.live) previewTap();
+}
+// in the plugin the host does this (Controller::tap)
+let taps = [];
+function previewTap() {
+  const now = performance.now();
+  if (taps.length && now - taps[taps.length - 1] > 3000) taps = [];
+  taps.push(now);
+  if (taps.length < 2) return;
+  const quarter = (now - taps[0]) / (taps.length - 1);
+  window.echodock.setTempo(quarter, quarter * ([1, 1 / 3, 0.75, 0.25][S.func] ?? 1), true);
+}
+// The light flashes at the delay time, no faster than 8 times a second. A new delay time counts from the last flash,
+// so turning Time does not hold it lit or dark.
+const FLASH = 70;
+let beatTimer = 0, lastBeat = 0;
+function beat() {
+  clearTimeout(beatTimer);
+  if (!S.installed || calm) return;
+  lastBeat = performance.now();
+  $("#led").classList.add("beat");
+  setTimeout(() => $("#led").classList.remove("beat"), FLASH);
+  retime();
+}
+function retime() {
+  clearTimeout(beatTimer);
+  if (S.installed && !calm) beatTimer = setTimeout(beat, Math.max(0, lastBeat + Math.max(125, delayMs()) - performance.now()));
 }
 
 // ---------------------------------------------------------------- flash image: button and drag & drop
@@ -503,30 +612,33 @@ function showStatus() {
   if (noteTimer) return;
   const st = $("#status");
   st.className = "";
-  // the version only: the footswitch shows on and off, the Time knob the delay time
-  st.textContent = !S.installed ? "" : `firmware ${S.version}`;
+  // the version only: the footswitch shows on and off, the strip the delay time
+  st.textContent = !S.installed ? "" : `Firmware ${S.version}`;
 }
 window.echodock = {
   setFlash: (installed, version) => {
     S.installed = !!installed; S.version = version || "";
     document.body.classList.toggle("empty", !S.installed);
+    setOn(S.on);
+    beat();
     showStatus();
   },
   setParam: (id, v) => { if (id in T) setTune(id, v, false); else setKnob(id, v, false); },
   setChoice: (id, i) => { if (id === "function") setFunc(i, false); else if (id === "model") setModel(i, false); },
   setToggle: (id, on) => { if (id === "trails") setTrails(on, false); else if (id === "on") { setOn(on); showStatus(); } },
-  // quarter note and delay time (ms), whether tap tempo set them, and the number of taps so far. The delay time is
-  // shown; the tap button does not blink the tempo
+  // quarter note and delay time (ms), whether tap tempo set them, and the number of taps so far. The strip shows the
+  // delay time, and the light flashes at it
   setTempo: (quarter, delay, tapped) => {
     S.delay = delay; S.tapped = !!tapped;
     renderKnob("time");
+    retime();
     showStatus();
   },
   // the version of a newer release, or "" for none
   setUpdate: (version) => {
     const b = $("#updateOpen");
     $("#update").hidden = !version;
-    b.innerHTML = version ? `Update<span class="v">: ${version.replace(/[^0-9A-Za-z.-]/g, "")}</span>` : "";
+    b.innerHTML = version ? `Update: ${version.replace(/[^0-9A-Za-z.-]/g, "")}` : "";
     b.title = `Echo Dock ${version} is out. Opens its release page in your browser, to download it`;
   },
   setDragging: (on) => document.body.classList.toggle("dragging", !!on),
@@ -545,18 +657,14 @@ if (bridge.live && window.__JUCE__.backend.addEventListener)
   window.__JUCE__.backend.addEventListener("echodock", (m) => window.echodock[m.fn]?.(...(m.args || [])));
 
 // ---------------------------------------------------------------- scaling and boot
-// The pedal lays out at 640 x 710 and scales to fit the space under the bar
+// The pedal lays out at 1000 x 780 and scales to fit the space under the bar
 function fit() {
-  const v = $("#view"), s = Math.min(v.clientWidth / 640, v.clientHeight / 710);
+  const v = $("#view"), s = Math.min(v.clientWidth / 1000, v.clientHeight / 780);
   $("#stage").style.transform = `translate(-50%, -50%) scale(${s})`;
 }
 addEventListener("resize", fit);
 fit();
-buildKnobs();
-buildFunc();
-buildSlide("#model", MODELS, (i) => setModel(i, true));
-buildSlide("#trails", ["OFF", "ON"], (i) => setTrails(i === 1, true));
-setupFeet();
+buildFace();
 const openTune = buildTune();
 Object.keys(S.k).forEach(renderKnob);
 setFunc(S.func, false); setModel(S.model, false); setTrails(S.trails, false); setOn(S.on);
@@ -565,7 +673,7 @@ if (!bridge.live) {
   const q = new URLSearchParams(location.search);	// for previewing in a browser: ?demo, &about, &tune
   if (q.has("demo")) window.echodock.setFlash(true, "1.02");
   else if (q.has("bad")) window.echodock.notify("Not the Echo Park firmware: this file is a different size or kind (the firmware is a 64 KB .bin)");
-  else $("#status").textContent = "preview: not running in the plugin";
+  else $("#status").textContent = "Preview: not running in the plugin";
   if (q.has("about")) $("#legal").classList.add("open");
   if (q.has("tune")) openTune(true);
   if (q.has("update")) window.echodock.setUpdate("9.9.9");

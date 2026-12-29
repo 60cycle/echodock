@@ -66,9 +66,10 @@ The module's own:
 - **Mix**, **Repeat**, **Time**, **Mod**. Mix brings the echo in gently (12 dB under the dry signal at the middle); above the middle the dry fades out, until only echo remains.
 - **Function**: Normal, Tap 8th triplet, Tap dotted 8th, Slap, Swell, Sweep, Ducking, Multi 1, Multi 2, Ping Pong, Reverse.
 - **Model** (Tape, Digital, Analog) and **Trails** switches.
-- **Footswitch** turns the effect on and off (lit when on). In bypass the dry signal always passes.
-- **TAP** sets the tempo: two taps set it, further taps within 3 s are averaged in. Turning Time takes over again. The delay time shows under Time, marked *(tap)* when tapped.
-- Knobs: drag up/down, Shift for fine control, double-click for the middle.
+- **Footswitch** (the treadle) turns the effect on and off, and says which. In bypass the dry signal always passes.
+- **Light**: green while the effect is on, amber flashes in bypass. It flashes at the delay time.
+- **TAP** sets the tempo: two taps set it, further taps within 3 s are averaged in. Turning Time takes over again. The delay time shows next to the name, marked *tap* when tapped.
+- Knobs: drag up/down, Shift for fine control, double-click for the middle. The arrow keys work too, after Tab.
 
 Not on the module:
 
@@ -141,7 +142,7 @@ sim/build/render <flash.bin> --model tape --time 0.4 --repeat 0.6 --out out.wav 
 To redo the screenshot, serve `ui/` (e.g. `python3 -m http.server 8765` inside it) and run:
 
 ```sh
-google-chrome --headless=new --hide-scrollbars --force-device-scale-factor=2 --window-size=560,640 \
+google-chrome --headless=new --hide-scrollbars --force-device-scale-factor=2 --window-size=1000,816 \
   --screenshot=docs/echodock.png "http://127.0.0.1:8765/index.html?demo"
 ```
 
