@@ -11,7 +11,7 @@
 
 namespace
 {
-	constexpr int g_width = 640, g_height = 746;	// the page: a 36 px bar, and the pedal at 640 x 710, which scales to fit
+	constexpr int g_width = 1000, g_height = 816;	// the page: a 36 px bar, and the pedal at 1000 x 780, which scales to fit
 	const char* g_event = "echodock";
 	// the four knobs and Tape's tuning sliders: the page gets and sends them from 0 to 1
 	const juce::StringArray g_floats = []
@@ -94,10 +94,10 @@ EchoDockWebEditor::EchoDockWebEditor(EchoDockProcessor& _p) : AudioProcessorEdit
 	addAndMakeVisible(*m_browser);
 
 	setResizable(true, true);
-	setResizeLimits(g_width * 3 / 5, g_height * 3 / 5, g_width * 3 / 2, g_height * 3 / 2);
+	setResizeLimits(g_width * 7 / 10, g_height * 7 / 10, g_width * 3 / 2, g_height * 3 / 2);
 	if (auto* c = getConstrainer())
 		c->setFixedAspectRatio(static_cast<double>(g_width) / g_height);
-	setSize(g_width * 4 / 5, g_height * 4 / 5);
+	setSize(g_width * 9 / 10, g_height * 9 / 10);
 
 	m_browser->goToURL(juce::WebBrowserComponent::getResourceProviderRoot());
 	m_updates->start();
