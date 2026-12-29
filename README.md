@@ -4,7 +4,7 @@ A VST3 / Audio Unit / standalone plugin that runs the DSP program of a ToneCore 
 
 **Echo Dock needs one more file before it echoes: the Echo Park's firmware** (a 64 KB `.bin`, also called a flash dump or ROM). It isn't included and the plugin never downloads it: you read it from your own module's flash chip and add it once. See [Add the firmware](#add-the-firmware).
 
-https://github.com/user-attachments/assets/021b75f3-7d8d-4067-845c-7f01ab3f900c
+![Echo Dock: a green pedal with its knobs, switches and a treadle as the footswitch](docs/echodock.png)
 
 ## Requirements
 
