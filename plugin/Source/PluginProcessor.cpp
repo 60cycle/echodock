@@ -156,13 +156,13 @@ ep::Panel EchoDockProcessor::panelNow() const
 void EchoDockProcessor::prepareToPlay(const double _sampleRate, const int _blockSize)
 {
 	m_hostRate = _sampleRate;
-	m_toDock.setRates(_sampleRate, g_dockRate);
-	m_fromDock.setRates(g_dockRate, _sampleRate);
+	const auto maxIn = static_cast<size_t>(_blockSize) + 64;
+	m_toDock.setRates(_sampleRate, g_dockRate, maxIn);
+	m_fromDock.setRates(g_dockRate, _sampleRate, static_cast<size_t>(static_cast<double>(maxIn) * g_dockRate / _sampleRate) + 1);
 	std::vector<float> zeros(g_prime, 0.0f);
 	m_fromDock.push(zeros.data(), zeros.data(), zeros.size());
 
-	const auto maxIn = static_cast<size_t>(_blockSize) + 64;
-	for (auto* v : {&m_inL, &m_inR, &m_outL, &m_outR, &m_mono})
+	for (auto* v : {&m_inL, &m_inR})
 		v->resize(maxIn);
 	m_sense.prepare(_sampleRate);
 
@@ -183,7 +183,7 @@ bool EchoDockProcessor::isBusesLayoutSupported(const BusesLayout& _layouts) cons
 void EchoDockProcessor::runEngine(size_t _frames)
 {
 	auto& e = *m_engine;
-	float l[g_chunk], r[g_chunk], io[2 * g_chunk], out[2 * g_chunk];
+	float in[2 * g_chunk], out[2 * g_chunk];		// interleaved
 	while (_frames > 0)
 	{
 		// taps, placed on the dock's clock by the time they came at
@@ -201,11 +201,9 @@ void EchoDockProcessor::runEngine(size_t _frames)
 
 		// shorter steps while the controller fades around a switch
 		const auto n = std::min<size_t>(_frames, e.controller.interval());
-		m_toDock.pull(l, r, n);
-		for (size_t i = 0; i < n; ++i) { io[2 * i] = l[i]; io[2 * i + 1] = r[i]; }
-		e.dock.process(io, out, n);
-		for (size_t i = 0; i < n; ++i) { l[i] = out[2 * i]; r[i] = out[2 * i + 1]; }
-		m_fromDock.push(l, r, n);
+		m_toDock.pull(in, in + 1, n, 2);
+		e.dock.process(in, out, n);
+		m_fromDock.push(out, out + 1, n, 2);
 		_frames -= n;
 	}
 	m_quarterMs.store(e.controller.quarterMs());
@@ -218,7 +216,7 @@ void EchoDockProcessor::processBlock(juce::AudioBuffer<float>& _buffer, juce::Mi
 	juce::ScopedNoDenormals noDenormals;
 	const int n = _buffer.getNumSamples();
 	const int chIn = getTotalNumInputChannels(), chOut = getTotalNumOutputChannels();
-	if (n == 0 || chOut == 0 || static_cast<size_t>(n) > m_outL.size())
+	if (n == 0 || chOut == 0 || static_cast<size_t>(n) > m_inL.size())
 		return;
 
 	if (auto* next = m_next.exchange(nullptr))
@@ -252,23 +250,17 @@ void EchoDockProcessor::processBlock(juce::AudioBuffer<float>& _buffer, juce::Mi
 	m_toDock.push(inL, inR, static_cast<size_t>(n));
 	runEngine(m_toDock.available());
 
+	// straight into the host's buffer: what came in it is in the resampler by now. A mono output is the sum, for which
+	// the controller gives each side half (Controller::setMonoOutput)
+	float* const outL = _buffer.getWritePointer(0);
+	float* const outR = chOut > 1 ? _buffer.getWritePointer(1) : m_inR.data();
 	const auto take = std::min<size_t>(m_fromDock.available(), static_cast<size_t>(n));
-	m_fromDock.pull(m_outL.data(), m_outR.data(), take);
+	m_fromDock.pull(outL, outR, take);
 	for (size_t i = take; i < static_cast<size_t>(n); ++i)
-		m_outL[i] = m_outR[i] = 0.0f;
-
-	if (chOut > 1)
-	{
-		_buffer.copyFrom(0, 0, m_outL.data(), n);
-		_buffer.copyFrom(1, 0, m_outR.data(), n);
-	}
-	else
-	{
-		// the sum: the controller gives each side half (Controller::setMonoOutput)
-		for (int i = 0; i < n; ++i)
-			m_mono[static_cast<size_t>(i)] = m_outL[static_cast<size_t>(i)] + m_outR[static_cast<size_t>(i)];
-		_buffer.copyFrom(0, 0, m_mono.data(), n);
-	}
+		outL[i] = outR[i] = 0.0f;
+	if (chOut == 1)
+		for (size_t i = 0; i < static_cast<size_t>(n); ++i)
+			outL[i] += outR[i];
 }
 
 void EchoDockProcessor::getStateInformation(juce::MemoryBlock& _dest)

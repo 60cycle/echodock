@@ -64,16 +64,16 @@ namespace ep
 	{
 	public:
 		// stereo: the dock's stereo input and output are both in use (see Dock::PinStereo)
-		explicit Controller(bool _stereo = true) : m_stereo(_stereo) {}
+		explicit Controller(bool _stereo = true);
 
 		void setPanel(const Panel& _panel);
 		const Panel& panel() const { return m_panel; }
-		void setEngaged(bool _on) { m_engaged = _on; }
+		void setEngaged(bool _on) { m_tableOld |= _on != m_engaged; m_engaged = _on; }
 		bool engaged() const { return m_engaged; }
 
 		// the output is summed to one channel (L + R): each side then carries half the dry signal, and half the
 		// echo where both sides echo at once, so that echoes on one side only (Multi, Ping Pong) keep their level
-		void setMonoOutput(bool _mono) { m_monoOut = _mono; }
+		void setMonoOutput(bool _mono) { m_tableOld |= _mono != m_monoOut; m_monoOut = _mono; }
 
 		// a light tap on the footswitch, at that dock frame. The first two set the tempo, more within 3 s are
 		// averaged in. A tapped tempo holds until the Time knob moves
@@ -106,6 +106,7 @@ namespace ep
 		using Table = std::array<int32_t, 0x70>;	// value per X address, -1 = not ours
 		Table targets() const;
 		uint32_t delayFrames() const;
+		void inputChanged();						// the panel, or a tap that counts
 
 		Panel m_panel;
 		bool m_stereo;
@@ -119,6 +120,13 @@ namespace ep
 		double m_tapQuarter = 0;				// frames
 		bool m_tapActive = false;
 		float m_knobAtTap = 0;
+
+		// the curves are worked out again only when one of their inputs has changed: the panel, engaged, the mono output
+		// or the tapped tempo. An update comes at least 610 times a second, and with every frame while a fade runs
+		uint32_t m_delay = 0;					// delayFrames()
+		Table m_table{};						// targets()
+		bool m_tableOld = true;					// an input has changed since
+		bool m_tableSent = false;				// all of it is in m_sent, but for what a fade is still writing
 
 		// a level the controller fades: the echo (X:$40), the input into the delay line ($42), the dry signal ($3E) and
 		// the repeats ($11). It writes both words of a smoothed pair while it fades, so that the DSP's glide doesn't lag it

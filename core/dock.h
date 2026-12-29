@@ -7,7 +7,6 @@
 
 #include <array>
 #include <cstdint>
-#include <deque>
 #include <memory>
 #include <vector>
 
@@ -48,7 +47,9 @@ namespace ep
 		// frames from an input sample to its output: the ESAI's queues and the program's own (measured)
 		static constexpr int Latency = 12;
 
-		// stereo in, stereo out, interleaved, at SampleRate. The output lags the input by Latency frames
+		// stereo in, stereo out, interleaved, at SampleRate. The output lags the input by Latency frames.
+		// When only the dry signal has come out for some seconds the DSP rests, its LFOs too, until an input that goes
+		// into the delay, or a call of write, setPins or clearDelay
 		void process(const float* _in, float* _out, size_t _frames);
 
 		uint64_t frames() const { return m_frames; }
@@ -61,16 +62,49 @@ namespace ep
 		static constexpr uint32_t SramFirst = 0x200000, SramWords = 0x80000;
 		static constexpr uint32_t InternalWords = 0x10000;	// X and Y below this: the DSP's own memory, with room
 
+		using Frame = std::array<uint32_t, 2>;
+
+		// a queue that never allocates. What has gone through it stays readable for a while
+		class Queue
+		{
+		public:
+			size_t size() const { return m_write - m_read; }
+			void push(const Frame& _f) { m_frames[m_write++ % Size] = _f; }
+			Frame pop() { return size() ? m_frames[m_read++ % Size] : Frame{0, 0}; }
+			void skip(uint32_t _n) { m_read += _n; }
+			void rewind(uint32_t _n) { m_read -= _n; }
+			const Frame& pushed(uint32_t _ago) const { return m_frames[(m_write - _ago) % Size]; }	// 1: the last one
+		private:
+			static constexpr uint32_t Size = 128;	// a power of two. Room for a piece and twice the latency
+			std::array<Frame, Size> m_frames{};
+			uint32_t m_read = 0, m_write = 0;
+		};
+		static constexpr size_t Piece = 64;		// frames processed at once at most
+
 		void step(uint32_t _instructions);
-		void warmUp();		// runs every block once (see dock.cpp)
+		void run(size_t _frames);				// until that many frames have come out
+		void warmUp();							// runs every block once (see dock.cpp)
+		void processPiece(const float* _in, float* _out, uint32_t _frames);
+
+		// rest (see dock.cpp)
+		bool inputOnlyDry() const;				// the input reaches nothing but the dry signal
+		bool settled() const;					// nothing glides
+		void dryOnly(float* _out, uint32_t _frames) const;	// the output for the last inputs, where they are all there is
+		void lookForRest(const float* _out, uint32_t _frames);
+		void disturb();							// the DSP is needed: ends a rest, or puts it off
 
 		std::unique_ptr<dsp56k::DefaultMemoryValidator> m_validator;
 		std::unique_ptr<dsp56k::Peripherals56362> m_periphX;
 		std::unique_ptr<dsp56k::PeripheralsNop> m_periphY;
 		std::unique_ptr<dsp56k::Memory> m_mem;
 		std::unique_ptr<dsp56k::DSP> m_dsp;
-		std::deque<std::array<uint32_t, 2>> m_in, m_out;
+		Queue m_in, m_out;
+		size_t m_framesWanted = ~size_t(0);	// run() ends when this many are in m_out
 		bool m_ready = false;
 		uint64_t m_frames = 0;
+
+		bool m_resting = false;
+		uint64_t m_idle = 0;		// frames since the DSP was last needed
+		uint32_t m_looked = 0;		// words of the delay line found silent
 	};
 }

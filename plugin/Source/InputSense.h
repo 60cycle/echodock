@@ -40,16 +40,31 @@ public:
 
 	void process(const float* _l, const float* _r, float* _outL, float* _outR, const size_t _n)
 	{
-		float pl = 0.0f, pr = 0.0f;
-		for (size_t i = 0; i < _n; ++i)
+		if (!m_stereo)		// which it then stays
 		{
-			pl = std::max(pl, std::abs(_l[i]));
-			pr = std::max(pr, std::abs(_r[i]));
+			float pl = 0.0f, pr = 0.0f;
+			for (size_t i = 0; i < _n; ++i)
+			{
+				pl = std::max(pl, std::abs(_l[i]));
+				pr = std::max(pr, std::abs(_r[i]));
+			}
+			decide(pl, pr, _n);
 		}
-		decide(pl, pr, _n);
 
 		// the empty side fades over to the other one's signal, and back
 		const float toL = m_source == Source::Right ? 1.0f : 0.0f, toR = m_source == Source::Left ? 1.0f : 0.0f;
+		if (m_fillL == toL && m_fillR == toR)
+		{
+			// nearly always: the fades stand still. The same sums as below, not a copy, which would differ for an input
+			// that is not a finite number
+			for (size_t i = 0; i < _n; ++i)
+			{
+				const float l = _l[i], r = _r[i];
+				_outL[i] = l + toL * (r - l);
+				_outR[i] = r + toR * (l - r);
+			}
+			return;
+		}
 		for (size_t i = 0; i < _n; ++i)
 		{
 			m_fillL = toL > m_fillL ? std::min(toL, m_fillL + m_step) : std::max(toL, m_fillL - m_step);
@@ -69,9 +84,6 @@ private:
 
 	void decide(const float _pl, const float _pr, const size_t _n)
 	{
-		if (m_stereo)
-			return;
-
 		// both sides with a signal of their own: a stereo source
 		if (_pl > Signal && _pr > Signal && _pr > Near * _pl && _pl > Near * _pr)
 		{

@@ -98,6 +98,7 @@ To find out, Echo Dock asks GitHub for the latest release, at most once a day an
 - The module has two programs. Echo Dock runs the **DSP program** from the flash. The **controller program**, in the module's P89LPC935 microcontroller, hasn't been read, so Echo Dock has its own (`core/controller.cpp`).
 - Parameter units were measured on the emulated DSP (`dumps/NOTES.md`); ranges come from the owner's manual (Time 53 ms–2.235 s, tap up to 2.5 s, Slap 10–150 ms). The Mod knob on all three models, the Sweep function, the Mix knob's echo level and Tape's and Analog's filters were measured from recordings of a real module, at the knob positions recorded. The rest (the other functions' settings, the curves between the measured points, the saturation) is tuned by ear and won't match a real module exactly. A log of the SHI bus between a real module and its dock would settle them.
 - Latency is about 0.8 ms (37 samples at 48 kHz): the two sample rate conversions and the dock's own 12 frames. It is reported to the host.
+- In bypass, and in silence once the last echo is gone, the emulated DSP rests after about 6 s and uses almost no CPU. It wakes with the first sample that needs it. With Repeat near its maximum the echoes never die out, so it keeps running.
 
 ## Building
 

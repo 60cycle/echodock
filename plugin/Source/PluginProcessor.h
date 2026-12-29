@@ -115,7 +115,7 @@ private:
 
 	StreamResampler m_toDock, m_fromDock;
 	InputSense m_sense;
-	std::vector<float> m_inL, m_inR, m_outL, m_outR, m_mono;
+	std::vector<float> m_inL, m_inR;
 	double m_hostRate = 48000.0;
 	bool m_monoOut = false;					// audio thread: the host takes one channel
 	std::atomic<InputSense::Source> m_inputSource{InputSense::Source::Both};
