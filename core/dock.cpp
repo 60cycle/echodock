@@ -92,6 +92,9 @@ namespace ep
 
 		for (size_t i = 0; i < _program.words.size(); ++i)
 			m_mem->set(dsp56k::MemArea_P, static_cast<dsp56k::TWord>(i), _program.words[i]);
+		// The JIT's table of code starts empty on macOS and grows to the highest address it has been told of. Without this
+		// the DSP's first instruction goes through a null pointer there (elsewhere the table covers all of P from the start)
+		m_dsp->clearOpcodeCache(static_cast<dsp56k::TWord>(_program.words.size() - 1));
 		m_dsp->setPC(0);
 		// a write to these only stores the value once they have been written, and the JIT compiles it as that
 		m_periphX->getDMA().setDSR(0, 0);

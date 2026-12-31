@@ -126,6 +126,9 @@ int main(int argc, char** argv)
 
 	for (size_t i = 0; i < prog.size(); ++i)
 		mem.set(dsp56k::MemArea_P, static_cast<dsp56k::TWord>(i), prog[i]);
+	// The JIT's table of code starts empty on macOS and grows to the highest address it has been told of. Without this
+	// the DSP's first instruction goes through a null pointer there (elsewhere the table covers all of P from the start)
+	dsp.clearOpcodeCache(static_cast<dsp56k::TWord>(prog.size() - 1));
 	dsp.setPC(0);
 	bool up = false;
 	for (int i = 0; i < 2000 && !up; ++i)
