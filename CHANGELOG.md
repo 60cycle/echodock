@@ -3,6 +3,11 @@
 What changed for people who use Echo Dock, newest first. Each release has one section, `## <version> (<date>)`;
 its text becomes the release notes.
 
+## 0.5.1 (2026-12-31)
+
+- Fixed on macOS: Echo Dock crashed the host as soon as the firmware was added, and again each time a project with it was opened. If you use a Mac, replace the version you have with this one.
+- Nothing changes on Windows and Linux. Your projects open with the same settings and sound the same.
+
 ## 0.5.0 (2026-12-29)
 
 - Much lighter on the CPU: about a third of what 0.4.0 needs while you play.
