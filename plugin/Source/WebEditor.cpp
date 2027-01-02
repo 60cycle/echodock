@@ -12,7 +12,7 @@
 
 namespace
 {
-	constexpr int g_width = 1000, g_height = 824;	// the page: a 44 px bar, and the pedal at 1000 x 780, which scales to fit
+	constexpr int g_width = 1000, g_height = 738;	// the page: a 44 px bar, and the pedal at 1000 x 694, which scales to fit
 	const char* g_event = "echodock";
 	// the four knobs and Tape's tuning sliders: the page gets and sends them from 0 to 1
 	const juce::StringArray g_floats = []
