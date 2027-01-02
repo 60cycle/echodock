@@ -185,7 +185,11 @@ void EchoDockWebEditor::onUiEvent(const juce::var& _msg)
 	{
 		if (const auto url = familyLink(id, "echodock"); !url.isEmpty())
 			url.launchInDefaultBrowser();
+		if (id == "kofi")
+			m_support.done();
 	}
+	else if (type == "noSupport")
+		m_support.done();
 	else if (type == "flashData")
 	{
 		juce::MemoryOutputStream mo;
@@ -270,6 +274,8 @@ void EchoDockWebEditor::timerCallback()
 		m_updateSerial = serial;
 		call("setUpdate", {m_updates->newer().version});
 	}
+	if (m_support.due(isShowing() && m_proc.hasFlash(), m_updates->newer().version.isNotEmpty()))
+		call("showSupport", {});
 
 	// parameters changed by the host (automation, presets, the generic editor)
 	for (const auto& id : g_floats)
