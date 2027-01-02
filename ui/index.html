@@ -127,7 +127,7 @@ html, body { margin: 0; height: 100%; color: var(--bar-ink); background: var(--p
 body.empty #stage { opacity: .35; pointer-events: none; }
 .knob { cursor: ns-resize; touch-action: none; }
 .key, .opt, .slide { cursor: pointer; }
-.key { touch-action: none; }
+.key, .slide { touch-action: none; }
 .knob, .key, .slide { outline: none; }
 /* only for the keyboard: a click does not take the focus (see focusable()) */
 .focus { display: none; fill: none; stroke: #ffd27a; stroke-width: 2; }
@@ -525,10 +525,16 @@ function buildSlide(name, x, opts, cell, get, onPick) {
   rect(X - 5, Y - 5, w + 10, 40, 5, "none", g, { class: "focus" });
   focusable(g, "slider", name);
   g.setAttribute("aria-valuemin", 0); g.setAttribute("aria-valuemax", n - 1);
-  g.addEventListener("click", (e) => {
-    const b = g.getBoundingClientRect();
-    onPick(n === 2 ? 1 - get() : Math.min(n - 1, Math.max(0, Math.floor((e.clientX - b.left) / b.width * n))));
+  // a click picks the position under it, or the other one of two; a drag takes the thumb along, position by position
+  const under = (e) => { const b = g.getBoundingClientRect(); return Math.min(n - 1, Math.max(0, Math.floor((e.clientX - b.left) / b.width * n))); };
+  let x0 = 0, dragged = false;
+  g.addEventListener("pointerdown", (e) => { dragged = false; if (e.button === 0) { g.setPointerCapture(e.pointerId); x0 = e.clientX; } });
+  g.addEventListener("pointermove", (e) => {
+    if (!g.hasPointerCapture(e.pointerId)) return;
+    if (Math.abs(e.clientX - x0) > 3) dragged = true;	// less is a click by an unsteady hand
+    if (dragged && under(e) !== get()) onPick(under(e));
   });
+  g.addEventListener("click", (e) => { if (!dragged) onPick(n === 2 ? 1 - get() : under(e)); });	// one follows a drag too
   g.addEventListener("keydown", (e) => {
     const d = arrow(e), to = Math.min(n - 1, Math.max(0, get() + d));
     if (d) { e.preventDefault(); if (to !== get()) onPick(to); }
