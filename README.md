@@ -112,10 +112,6 @@ Echo Dock tells you when a newer version is out: *Update x.y.z* appears in the b
 
 To find out, Echo Dock asks GitHub for the latest release, at most once a day and only while its window is open. The request contains nothing but the installed version. What it found is kept in `update.json`, next to `flash.bin`. To turn the check off, put `"check": false` in that file, for example `{ "check": false }`. On Linux the check needs libcurl, which nearly every system has; without it there is no check.
 
-## The note about Ko-fi
-
-Echo Dock is free. Once you have used it on 7 different days, a small note in the corner asks if you'd like to support it on Ko-fi. It comes at most once in 30 days and 3 times in all, and never again after *No thanks* or a visit to Ko-fi. Redbean and Box4 share the count and your answer, so you aren't asked by each of them. They are kept in `support.json`, in the folder `60 Cycle` in your application data folder, and nothing is sent anywhere. To turn the note off beforehand, put `{ "ask": false }` in that file.
-
 ## Limits
 
 - The module has two programs. Echo Dock runs the **DSP program** from the flash. The **controller program**, in the module's P89LPC935 microcontroller, hasn't been read, so Echo Dock has its own (`core/controller.cpp`).
