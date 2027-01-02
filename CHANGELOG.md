@@ -3,14 +3,15 @@
 What changed for people who use Echo Dock, newest first. Each release has one section, `## <version> (<date>)`;
 its text becomes the release notes.
 
-## Unreleased
+## 0.6.0 (2027-01-02)
 
+- The panel is easier to read: the delay time and TAP are now right under Time, Trails is under the function knob, and each name is clearly next to its own control.
+- The Model and Trails switches can be dragged, as well as clicked.
+- The treadle is about a third shorter, so the window takes less height.
 - The same top bar, settings and About panel as in Redbean and Box4, its siblings from 60 Cycle. The gear at the top right opens the settings: *Add firmware…* and *About* are there now.
 - *About Echo Dock* also shows the version, and links to the project, its releases and its issues.
-- The panel is easier to read: the delay time and TAP are now right under Time, Trails is under the function knob, and each name is clearly next to its own control.
-- The treadle is about a third shorter, so the window takes less height.
-- The Model and Trails switches can be dragged, as well as clicked.
 - After 7 days of use, a small note in the corner asks if you'd like to support the project on Ko-fi. *Later* puts it off for 30 days, *No thanks* ends it for good, also in Redbean and Box4.
+- Your projects open with the same settings and sound the same.
 
 ## 0.5.1 (2026-12-31)
 
