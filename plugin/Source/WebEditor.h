@@ -3,7 +3,7 @@
 #pragma once
 // The editor as the HTML page in ui/index.html, shown in a JUCE 8 WebView. Bridge contract (see the page's script):
 // UI → host: event "echodock" {type: param {id, value} | gesture {id, begin} | choice {id, value} | toggle {id, value}
-//   | tap | footswitch | addFlash | flashData {data (base64)} | flashDone | openUpdate | skipUpdate}
+//   | tap | footswitch | addFlash | flashData {data (base64)} | flashDone | openUpdate | skipUpdate | openLink {id}}
 // host → UI: event "echodock" {fn, args} calling window.echodock.<fn>(...args).
 
 #include <map>

@@ -13,6 +13,86 @@
   Bridge to the host: see the end of the script.
 -->
 <style>
+/* 60 Cycle family: begin. The same block in redbean, echodock and box4: change it in one, copy it to the others.
+   The bar, its menu and the About panel. Colours and sizes are the 60 Cycle look (PedalLab's tokens): near-black and
+   quiet, and one lit colour, amber, for what is on or to be pressed. Everything is prefixed sc-. */
+:root { --sc-bar: 44px; --sc-amber: #eaa03c; --sc-text: #e9e4d8; --sc-dim: #8f8f94; --sc-ink: #141415; --sc-panel: #222224;
+  --sc-hover: #2e2e31; --sc-line: #3a3a3d; --sc-sans: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif; }
+.sc-bar, .sc-bar *, .sc-about, .sc-about * { box-sizing: border-box; }
+.sc-bar { position: absolute; z-index: 30; left: 0; right: 0; top: 0; height: var(--sc-bar); display: flex; align-items: center; gap: 8px;
+  padding: 0 8px 0 14px; background: var(--sc-ink); border-bottom: 1px solid #000; color: var(--sc-dim); font: 13px/1.2 var(--sc-sans); white-space: nowrap; }
+.sc-id { display: flex; align-items: center; gap: 9px; flex: none; margin-right: 8px; padding: 0; border: 0; background: none; color: var(--sc-text);
+  font: 700 15px/1 var(--sc-sans); cursor: pointer; }
+.sc-id svg { width: 24px; height: 24px; }
+.sc-status { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sc-btn { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border: 1px solid var(--sc-line); border-radius: 6px;
+  background: transparent; color: var(--sc-text); font: inherit; cursor: pointer; }
+.sc-btn svg { width: 16px; height: 16px; flex: none; }
+.sc-btn:hover { border-color: var(--sc-dim); }
+.sc-btn.on { border-color: var(--sc-amber); color: var(--sc-amber); }
+.sc-btn:disabled { opacity: .35; pointer-events: none; }
+.sc-gear { flex: none; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; background: none; color: var(--sc-text); cursor: pointer; }
+.sc-gear:hover, .sc-gear.on { color: var(--sc-amber); }
+.sc-gear svg { width: 20px; height: 20px; }
+.sc-bar :focus-visible, .sc-about :focus-visible { outline: 2px solid var(--sc-amber); outline-offset: 1px; }
+.sc-update { flex: none; display: flex; height: 30px; border-radius: 6px; background: var(--sc-amber); overflow: hidden; }
+.sc-update[hidden] { display: none; }
+.sc-update button { border: 0; background: none; color: var(--sc-ink); font: 600 13px/1 var(--sc-sans); padding: 0 6px 0 12px; cursor: pointer; }
+.sc-update button + button { padding: 0 11px 0 6px; font-size: 16px; }
+.sc-update button:hover { background: rgba(255,255,255,.22); }
+.sc-menu { position: absolute; z-index: 31; right: 8px; top: calc(var(--sc-bar) + 4px); width: 340px; max-width: calc(100vw - 16px);
+  max-height: calc(100vh - var(--sc-bar) - 12px); overflow: auto; padding: 6px 0; border: 1px solid var(--sc-line); border-radius: 8px;
+  background: var(--sc-panel); box-shadow: 0 12px 32px rgba(0,0,0,.5); color: var(--sc-text); font: 13.5px/1.3 var(--sc-sans); white-space: normal; }
+.sc-menu[hidden] { display: none; }
+.sc-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 16px; }
+.sc-row b { display: block; font-weight: 600; }
+.sc-row b + span { display: block; margin-top: 2px; color: var(--sc-dim); font-size: 12px; line-height: 1.35; }
+.sc-item { display: flex; align-items: center; gap: 10px; width: calc(100% - 8px); height: 34px; margin: 0 4px; padding: 0 12px; border: 0; border-radius: 4px;
+  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.sc-item:hover { background: var(--sc-hover); }
+.sc-item.off { opacity: .35; pointer-events: none; }
+.sc-item .k { margin-left: auto; color: var(--sc-dim); font-size: 12px; }
+.sc-item svg { width: 16px; height: 16px; flex: none; }
+.sc-sep { height: 1px; margin: 6px 0; background: var(--sc-line); }
+.sc-switch { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 36px; height: 20px; margin: 0; border-radius: 10px;
+  background: var(--sc-ink); border: 1px solid var(--sc-line); cursor: pointer; }
+.sc-switch::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--sc-dim); }
+.sc-switch:checked { background: var(--sc-amber); border-color: var(--sc-amber); }
+.sc-switch:checked::after { left: 18px; background: var(--sc-ink); }
+
+.sc-about { position: fixed; z-index: 50; inset: 0; display: flex; padding: 12px; overflow: auto; background: rgba(8,8,9,.66); font: 13.5px/1.45 var(--sc-sans); color: var(--sc-text); }
+.sc-about[hidden] { display: none; }
+.sc-card { position: relative; width: 660px; max-width: 100%; margin: auto; border: 1px solid var(--sc-line); border-radius: 8px; background: var(--sc-panel);
+  box-shadow: 0 12px 32px rgba(0,0,0,.5); }
+.sc-close { position: absolute; right: 8px; top: 8px; width: 32px; height: 32px; border: 0; background: none; color: var(--sc-dim); font: 20px/1 var(--sc-sans); cursor: pointer; }
+.sc-close:hover { color: var(--sc-text); }
+.sc-cols { display: grid; grid-template-columns: 1fr 1fr; }
+.sc-cols > div { padding: 20px 20px 14px; }
+.sc-cols > div + div { border-left: 1px solid var(--sc-line); }
+.sc-prod { display: flex; align-items: center; gap: 12px; }
+.sc-prod svg { width: 44px; height: 44px; flex: none; }
+.sc-prod b { display: block; font-size: 19px; line-height: 1.2; }
+.sc-prod span { color: var(--sc-dim); font-size: 12.5px; }
+.sc-about p { margin: 12px 0; }
+.sc-logo { display: block; height: 28px; margin: 2px 0 13px; }
+.sc-links { margin: 0 -8px; }
+.sc-links button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 32px; padding: 0 8px; border: 0; border-radius: 4px; background: none;
+  color: var(--sc-text); font: inherit; text-align: left; cursor: pointer; }
+.sc-links button:hover { background: var(--sc-hover); }
+.sc-links span { margin-left: auto; color: var(--sc-dim); font-size: 12px; }
+.sc-links .lit, .sc-links .lit span { color: var(--sc-amber); }
+.sc-links.fam button { min-height: 46px; }
+.sc-links.fam svg { width: 32px; height: 32px; flex: none; }
+.sc-links.fam div { line-height: 1.3; }
+.sc-links.fam small { display: block; color: var(--sc-dim); font-size: 12px; }
+.sc-links.fam [aria-current] { cursor: default; background: var(--sc-ink); }
+.sc-legal { padding: 12px 20px 16px; border-top: 1px solid var(--sc-line); color: var(--sc-dim); font-size: 11.5px; line-height: 1.5; }
+.sc-legal p { margin: 0 0 6px; }
+.sc-legal p:last-child { margin: 0; }
+@media (max-width: 600px) { .sc-cols { grid-template-columns: 1fr; } .sc-cols > div + div { border-left: 0; border-top: 1px solid var(--sc-line); } }
+/* a small window: the icon stands for the name, and the buttons stay whole */
+@media (max-width: 560px) { .sc-id span { display: none; } .sc-bar { gap: 6px; padding: 0 4px 0 10px; } .sc-btn { padding: 0 9px; } }
+/* 60 Cycle family: end */
 /* One flat look: solid colours with hard edges. No textures, no gradients, no blur. Sizes on the pedal are in its
    1000 x 780 layout, which scales to fit the window. */
 :root {
@@ -29,23 +109,8 @@
 html, body { margin: 0; height: 100%; color: var(--bar-ink); background: var(--page); overflow: hidden;
   user-select: none; -webkit-user-select: none; font: 14px/1.2 var(--font); }
 /* the bar and the dialogs stay at their size; only the pedal scales, to fill the space under the bar */
-#bar { position: absolute; left: 0; right: 0; top: 0; height: 36px; display: flex; align-items: center; gap: 10px; padding: 0 12px;
-  background: var(--bar); border-bottom: 1px solid #26262a; color: var(--bar-muted); font-size: 13px; }
-#view { position: absolute; left: 0; right: 0; top: 36px; bottom: 0; overflow: hidden; }
+#view { position: absolute; left: 0; right: 0; top: var(--sc-bar); bottom: 0; overflow: hidden; }
 #stage { position: absolute; left: 50%; top: 50%; width: 1000px; height: 780px; transform-origin: 50% 50%; }
-#bar button { flex: none; font: inherit; padding: 4px 10px; border: 1px solid var(--bar-line); border-radius: 4px; background: var(--bar-button); color: var(--bar-ink); cursor: pointer; }
-#bar button:hover { border-color: var(--bar-muted); }
-#status { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#status.note { color: var(--bar-ink); }
-#bar button.on { border-color: var(--bar-ink); }
-/* a newer release is out: the plugin found it (plugin/Source/UpdateCheck.h) */
-#update { flex: none; display: flex; }
-#update[hidden] { display: none; }
-#bar #update button { border-color: var(--accent); color: var(--accent); }
-#bar #update button:hover { background: rgba(255,216,74,.12); }
-#bar #updateOpen { border-radius: 4px 0 0 4px; }
-#bar #updateSkip { border-radius: 0 4px 4px 0; border-left: none; padding: 4px 8px; }
-
 /* ---------------------------------------------------------------- the pedal, one drawing (see the script) */
 #face { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 #face text { font-family: var(--font); font-weight: 700; pointer-events: none; }
@@ -96,7 +161,7 @@ body.empty #stage { opacity: .35; pointer-events: none; }
 .sl .thumb { position: absolute; top: 9px; width: 14px; height: 26px; border-radius: 3px; background: var(--metal-light); }
 
 /* no firmware installed yet: what it is, where it comes from, how to add it */
-#drop { display: none; position: absolute; left: 0; right: 0; top: 36px; bottom: 0; padding: 12px; z-index: 6; overflow: auto; align-items: center; justify-content: center; text-align: center; }
+#drop { display: none; position: absolute; left: 0; right: 0; top: var(--sc-bar); bottom: 0; padding: 12px; z-index: 6; overflow: auto; align-items: center; justify-content: center; text-align: center; }
 body.empty #drop, body.dragging #drop { display: flex; }
 body.dragging #drop { background: rgba(0,0,0,.35); outline: 2px dashed rgba(255,255,255,.6); outline-offset: -8px; }
 #drop .box { position: relative; max-width: 470px; margin: auto; padding: 20px 24px; background: rgba(15,16,18,.92); color: var(--bar-ink); border-radius: 6px; line-height: 1.5; font-size: 15px;
@@ -122,24 +187,19 @@ body.preview #drop .close { display: block; }
 @media (max-height: 540px) { #drop .box { padding: 14px 18px; font-size: 14px; } #drop .steps, #drop .small { font-size: 12.5px; } }
 #drop .small .src { user-select: text; -webkit-user-select: text; color: var(--bar-ink); }
 
-#legal { display: none; position: absolute; inset: 0; padding: 12px; overflow: auto; z-index: 7; align-items: center; justify-content: center; background: rgba(10,11,12,.62); }
-#legal.open { display: flex; }
-#legal .box { position: relative; max-width: 580px; margin: auto; padding: 22px 26px 20px; background: #1b1c1f; border: 1px solid #3a3c41; border-radius: 6px;
-  line-height: 1.5; font-size: 15px; box-shadow: 0 18px 40px rgba(0,0,0,.5); }
-#legal .box b { display: block; font-size: 18px; letter-spacing: .1em; margin-bottom: 4px; }
-#legal .box p { margin: 10px 0 0; }
-#legal .box .src { user-select: text; -webkit-user-select: text; }
-#legal .box .small { color: var(--bar-muted); font-size: 13px; }
-#legal .close { position: absolute; top: 8px; right: 10px; border: 0; background: none; color: var(--bar-muted); font-size: 20px; cursor: pointer; }
 </style>
 </head>
 <body class="empty">
-<div id="bar">
-  <span id="status"></span>
-  <span id="update" hidden><button id="updateOpen"></button><button id="updateSkip" title="Skip this version: no reminder until the next one">&times;</button></span>
-  <button id="add" title="Add the firmware (flash image) read from an Echo Park">Add firmware&hellip;</button>
-  <button id="tunebtn" title="Tape's wow and flutter, which the pedal has no knobs for">Tape tuning</button>
-  <button id="about">About</button>
+<div class="sc-bar">
+  <button class="sc-id"></button>
+  <span class="sc-status" id="status"></span>
+  <span class="sc-update" id="update" hidden><button id="updateOpen"></button><button id="updateSkip" title="Skip this version: no reminder until the next one" aria-label="Skip this version">&times;</button></span>
+  <button class="sc-btn" id="tunebtn" title="Tape's wow and flutter, which the pedal has no knobs for">Tape tuning</button>
+  <button class="sc-gear"></button>
+  <div class="sc-menu" hidden>
+    <button class="sc-item" id="add"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>Add firmware&hellip;<span class="k">.bin or .zip</span></button>
+    <button class="sc-item" id="about"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="6"/><path d="M8 7.500v3.500M8 5v.1"/></svg>About Echo Dock</button>
+  </div>
 </div>
 <div id="view"><div id="stage">
   <svg id="face" viewBox="0 0 1000 780" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -164,24 +224,73 @@ body.preview #drop .close { display: block; }
       <div class="small">Echo Dock checks the file and keeps a copy, so every project finds it. How to read the chip:
       <span class="src">github.com/60cycle/echodock</span></div>
 </div></div>
-<div id="legal"><div class="box">
-    <button class="close" id="legalclose" title="Close">&times;</button>
-    <b>ECHO DOCK</b>
-    <p>Runs the DSP program of a delay module you own, read from its flash chip. No firmware is included or
-    downloaded. The module's own controller program is not available: the knob curves and model settings here are
-    this project's own: measured from recordings of a real module where there are any (Mod, Sweep, Mix), tuned by ear
-    otherwise.</p>
-    <p>Copyright &copy; 2026 Patrick Demichiel. This is free software: you may use, change and share it under the
-    GNU Affero General Public License, version 3. It comes with NO WARRANTY.</p>
-    <p class="src">Source code: https://github.com/60cycle/echodock</p>
-    <p class="small">Line 6, ToneCore and Echo Park are trademarks of Yamaha Guitar Group, Inc., named here only to
-    say which firmware Echo Dock runs. Echo Dock is an independent project, not affiliated with or endorsed by Yamaha
-    Guitar Group or Line 6. VST is a registered trademark of Steinberg Media Technologies GmbH.</p>
-  </div></div>
-</div>
 
 <script>
 "use strict";
+// 60 Cycle family: begin. The same block in redbean, echodock and box4: change it in one, copy it to the others.
+// family(p) fills the bar's name, opens the menu from the gear, and builds the About panel. p is the product's own part:
+// {id, firmware() (text or ""), pitch, notes: [legal paragraphs], open(link id, url), onMenu()}. The host opens the links
+// by their id (plugin/Source/FamilyLinks.h, the same file in all three) and sends the version: version(v)
+const FAMILY = {
+  redbean: { name: "Redbean", what: "PODxt guitar amp modeler", art: `<path d="M12 4.5c5.5 0 9.5 2 10 6.6.4 4.2-2 8.4-5.2 8.4-1.900 0-3-1.300-4.800-1.300s-2.900 1.300-4.800 1.300C4 19.500 1.600 15.300 2 11.100 2.500 6.500 6.500 4.500 12 4.500z" fill="#a81c2e"/><path d="M12 9.200c3.300 0 5.400.6 5.400 2.800s-2.100 2.800-5.400 2.800-5.400-.6-5.400-2.800 2.100-2.800 5.400-2.800z" fill="#141415"/><rect x="9" y="10.700" width="6" height="2.600" rx=".4" fill="#e58a2c"/>` },
+  echodock: { name: "Echo Dock", what: "Echo Park delay", art: `<rect x="4" y="2" width="16" height="20" rx="2" fill="#c6bfb1"/><rect x="5.500" y="3.500" width="13" height="8" rx=".8" fill="#2f7d3f"/><circle cx="8.600" cy="7.500" r="1.700" fill="#141415"/><circle cx="15.400" cy="7.500" r="1.700" fill="#141415"/><rect x="5.500" y="13" width="13" height="7.500" rx=".8" fill="#27282b"/><path d="M8 15.300h8M8 18.200h8" stroke="#55575c" stroke-width="1"/>` },
+  box4: { name: "Box4", what: "DL4, MM4 and FM4 stompboxes", art: `<rect x="1.500" y="5" width="21" height="14" rx="2" fill="#3d7a3a"/><path d="M8.500 5h7v14h-7z" fill="#2f5f9c"/><path d="M15.500 5h5a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5z" fill="#6b3f8e"/><circle cx="6" cy="9.300" r="1.900" fill="#141415"/><path d="M11 9.300h8.500" stroke="#f3f1ea" stroke-width="1.400" stroke-dasharray="1.400 1.800"/><g fill="#d8d6cf"><circle cx="5" cy="15" r="1.400"/><circle cx="9.700" cy="15" r="1.400"/><circle cx="14.400" cy="15" r="1.400"/><circle cx="19.100" cy="15" r="1.400"/></g>` },
+};
+function family(p) {
+  const one = (s) => document.querySelector(s), me = FAMILY[p.id], org = "https://github.com/60cycle", repo = `${org}/${p.id}`;
+  const art = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true">${FAMILY[id].art}</svg>`;
+  const LINKS = { site: repo, releases: `${repo}/releases`, issues: `${repo}/issues`, org, kofi: "https://ko-fi.com/patrickiel",
+    ...Object.fromEntries(Object.keys(FAMILY).map((id) => [id, `${org}/${id}`])) };
+  one(".sc-id").innerHTML = `${art(p.id)}<span>${me.name}</span>`;
+  one(".sc-id").title = `About ${me.name}`;
+  const gear = one(".sc-gear"), menu = one(".sc-menu");
+  gear.title = "Settings";
+  gear.setAttribute("aria-label", "Settings");
+  gear.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M10 2h4l.6 2.700 1.900.8 2.300-1.500 2.800 2.800-1.500 2.300.8 1.900L23.500 11v3l-2.600.8-.8 1.900 1.500 2.300-2.800 2.800-2.300-1.500-1.900.8L14 23h-4l-.6-2.700-1.900-.8-2.300 1.500-2.800-2.800 1.500-2.300-.8-1.900L.5 14v-3l2.600-.8.8-1.900L2.400 6l2.800-2.800 2.300 1.500 1.900-.8zM12 8.500a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg>`;
+  const about = document.createElement("div");
+  about.className = "sc-about";
+  about.hidden = true;
+  const row = (id, name, shown, cls = "") => `<button data-link="${id}" class="${cls}">${name}<span>${shown}</span></button>`;
+  about.innerHTML = `<div class="sc-card" role="dialog" aria-modal="true" aria-label="About ${me.name}"><button class="sc-close" aria-label="Close">&times;</button>
+    <div class="sc-cols"><div>
+      <div class="sc-prod">${art(p.id)}<div><b>${me.name}</b><span class="sc-ver"></span></div></div>
+      <p>${p.pitch}</p>
+      <div class="sc-links">${row("site", "Project and source code", `60cycle/${p.id}`)}${row("releases", "What's new", "Releases")}${row("issues", "Report a bug", "Issues")}</div>
+    </div><div>
+      <svg class="sc-logo" viewBox="0 0 371.41 66" fill="#e1dace" role="img" aria-label="60 Cycle"><path d="M5 18h42l-1 4H5zm-5 8h45l-1 4H0zm9 8h34l-1 4H9zM331.41 18h35v4h-36zm-2 8h42v4h-43zm-2 8h35v4h-36z"/><g transform="translate(61 3) skewX(-12)" fill-rule="evenodd"><path d="M0 28.5a17.5 17.5 0 1 0 35 0a17.5 17.5 0 1 0 -35 0zM9 28.5a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0z"/><path d="M21 0H33.63L11.44 22.54L5.03 16.22z"/><path d="M41 23a17 23 0 1 0 34 0a17 23 0 1 0-34 0zM50 23a8 14 0 1 0 16 0a8 14 0 1 0-16 0z"/><path d="M129.62 8.22A23 23 0 1 0 129.62 37.78L122.34 31.68A13.5 13.5 0 1 1 122.34 14.32z"/><path d="M135.62 12h10l8.500 22L159.62 12h10L152.62 60h-10l5.500-14z"/><path d="M204.41 17.43A18 18 0 1 0 204.41 40.57L197.9 35.11A9.5 9.5 0 1 1 197.9 22.89z"/><path d="M210.41 0h9v46h-9z"/><path d="M261.16 32H234.41a9.5 9.5 0 0 0 16.28 3.11l6.51 5.46A18 18 0 1 1 261.16 32zM234.79 25a9.5 9.5 0 0 1 17.24 0z"/></g></svg>
+      <div class="sc-links fam">${Object.entries(FAMILY).map(([id, f]) => `<button data-link="${id}" ${id === p.id ? `aria-current="true"` : ""}>${art(id)}<div>${f.name}<small>${f.what}</small></div>${id === p.id ? "<span>This one</span>" : ""}</button>`).join("")}</div>
+      <div class="sc-links">${row("org", "More from 60 Cycle", "github.com/60cycle")}${row("kofi", "Support on Ko-fi", "ko-fi.com/patrickiel", "lit")}</div>
+    </div></div>
+    <div class="sc-legal"><p>Copyright &copy; 2026 Patrick Demichiel. Free software: you may use, change and share it under the GNU Affero General Public License, version 3. It comes with NO WARRANTY.</p>${p.notes.map((n) => `<p>${n}</p>`).join("")}</div></div>`;
+  document.body.appendChild(about);
+  let version = "";
+  const api = {
+    version(v) { version = v; },
+    menu(on) { menu.hidden = !on; gear.classList.toggle("on", on); if (on) p.onMenu?.(); },
+    about(on) {
+      api.menu(false);
+      about.hidden = !on;
+      const fw = p.firmware();
+      one(".sc-ver").textContent = (version ? `Version ${version}` : "Preview") + (fw ? ` \u00b7 ${fw}` : "");
+      if (on) one(".sc-close").focus({ focusVisible: false }); else gear.focus({ focusVisible: false });
+    },
+  };
+  gear.addEventListener("click", () => api.menu(menu.hidden));
+  one(".sc-id").addEventListener("click", () => api.about(true));
+  one("#about").addEventListener("click", () => api.about(true));
+  one(".sc-close").addEventListener("click", () => api.about(false));
+  about.addEventListener("pointerdown", (e) => { if (e.target === about) api.about(false); });
+  about.addEventListener("click", (e) => { const b = e.target.closest("[data-link]:not([aria-current])"); if (b) p.open(b.dataset.link, LINKS[b.dataset.link]); });
+  addEventListener("pointerdown", (e) => { if (!e.target.closest(".sc-menu, .sc-gear")) api.menu(false); }, true);
+  addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || (about.hidden && menu.hidden)) return;
+    e.stopImmediatePropagation();
+    if (!about.hidden) api.about(false); else api.menu(false);
+  }, true);
+  if (!window.__JUCE__) { const q = new URLSearchParams(location.search); if (q.has("about")) api.about(true); if (q.has("menu")) api.menu(true); }	// preview
+  return api;
+}
+// 60 Cycle family: end
 // Function knob positions, clockwise (owner's manual); 11 positions 30 degrees apart, Normal at 7 o'clock.
 // Each: its name, the note symbol after it (see note()) and what follows that.
 const FUNCS = [["NORMAL (TAP", "quarter", ")"], ["TAP", "eighth", "3"], ["TAP", "dotted"], ["SLAP"], ["SWELL"],
@@ -202,7 +311,7 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 // ---------------------------------------------------------------- host bridge
 // UI -> host: event "echodock" {type: param {id, value} | gesture {id, begin} | choice {id, value} | toggle {id, value}
 //   | tap | footswitch | addFlash | flashData {data (base64)} for each file of a drop, then flashDone
-//   | openUpdate | skipUpdate}
+//  | openUpdate | skipUpdate | openLink {id} (About)}
 // Host -> UI: event "echodock" {fn, args} -> window.echodock[fn](...args)
 const bridge = (() => {
   const j = window.__JUCE__;
@@ -597,21 +706,18 @@ addEventListener("drop", (e) => {
 });
 
 // ---------------------------------------------------------------- about
-(() => {
-  const box = $("#legal");
-  const show = (on) => box.classList.toggle("open", on);
-  $("#about").addEventListener("click", () => show(true));
-  $("#legalclose").addEventListener("click", () => show(false));
-  box.addEventListener("pointerdown", (e) => { if (e.target === box) show(false); });
-  addEventListener("keydown", (e) => { if (e.key === "Escape") show(false); });
-})();
+const sc = family({ id: "echodock", firmware: () => S.installed ? `Firmware ${S.version}` : "",
+  pitch: "Runs the original DSP program of the ToneCore Echo Park. It doesn't model the delay: filters, saturation and modulation are the original code.",
+  notes: ["No firmware is included or downloaded: you add the image read from your own module's flash chip. The module's own controller program is not available, so the knob curves and model settings are this project's own: measured from recordings of a real module where there are any (Mod, Sweep, Mix), tuned by ear otherwise.", "Line 6, ToneCore and Echo Park are trademarks of Yamaha Guitar Group, Inc., named here only to say which firmware Echo Dock runs. Echo Dock is an independent project, not affiliated with, endorsed or sponsored by Yamaha Guitar Group or Line 6. VST is a registered trademark of Steinberg Media Technologies GmbH."],
+  open: (id, url) => bridge.live ? bridge.send("openLink", { id }) : window.open(url, "_blank", "noopener") });
+$("#add").addEventListener("click", () => sc.menu(false));
 
 // ---------------------------------------------------------------- host -> UI
 let noteTimer = 0;
 function showStatus() {
   if (noteTimer) return;
   const st = $("#status");
-  st.className = "";
+  st.classList.remove("note");
   // the version only: the footswitch shows on and off, the strip the delay time
   st.textContent = !S.installed ? "" : `Firmware ${S.version}`;
 }
@@ -638,15 +744,16 @@ window.echodock = {
   setUpdate: (version) => {
     const b = $("#updateOpen");
     $("#update").hidden = !version;
-    b.innerHTML = version ? `Update: ${version.replace(/[^0-9A-Za-z.-]/g, "")}` : "";
+    b.innerHTML = version ? `Update ${version.replace(/[^0-9A-Za-z.-]/g, "")}` : "";
     b.title = `Echo Dock ${version} is out. Opens its release page in your browser, to download it`;
   },
+  setVersion: (v) => sc.version(v),
   setDragging: (on) => document.body.classList.toggle("dragging", !!on),
   notify: (text) => {
     const m = $("#dropmsg");
     m.textContent = S.installed ? "" : text; m.classList.toggle("show", !S.installed && !!text);
     const st = $("#status");
-    st.textContent = text; st.className = "note";
+    st.textContent = text; st.classList.add("note");
     clearTimeout(noteTimer);
     noteTimer = setTimeout(() => { noteTimer = 0; showStatus(); }, 5000);
   },
@@ -670,11 +777,11 @@ Object.keys(S.k).forEach(renderKnob);
 setFunc(S.func, false); setModel(S.model, false); setTrails(S.trails, false); setOn(S.on);
 if (!bridge.live) {
   document.body.classList.add("preview");
-  const q = new URLSearchParams(location.search);	// for previewing in a browser: ?demo, &about, &tune
+  const q = new URLSearchParams(location.search);	// for previewing in a browser: ?demo, &about, &menu, &tune
   if (q.has("demo")) window.echodock.setFlash(true, "1.02");
   else if (q.has("bad")) window.echodock.notify("Not the Echo Park firmware: this file is a different size or kind (the firmware is a 64 KB .bin)");
   else $("#status").textContent = "Preview: not running in the plugin";
-  if (q.has("about")) $("#legal").classList.add("open");
+  if (q.has("about")) sc.about(true);
   if (q.has("tune")) openTune(true);
   if (q.has("update")) window.echodock.setUpdate("9.9.9");
   $("#dropclose").addEventListener("click", () => document.body.classList.remove("empty"));
