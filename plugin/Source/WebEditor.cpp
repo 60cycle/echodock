@@ -176,8 +176,9 @@ void EchoDockWebEditor::onUiEvent(const juce::var& _msg)
 		chooseFlash();
 	else if (type == "openUpdate")
 	{
-		if (const auto r = m_updates->newer(); r.url.startsWith(UpdateCheck::kReleases))
-			juce::URL(r.url).launchInDefaultBrowser();
+		// not the release's own page: what the check learnt can be a day old, and a newer one may be out since
+		if (m_updates->newer().version.isNotEmpty())
+			juce::URL(juce::String(UpdateCheck::kReleases) + "latest").launchInDefaultBrowser();
 	}
 	else if (type == "skipUpdate")
 		m_updates->skip();
