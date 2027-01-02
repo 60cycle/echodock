@@ -1,12 +1,30 @@
-# Echo Dock
+<p align="center">
+  <a href="https://github.com/60cycle"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/60-cycle-logo-light.svg">
+    <img src="docs/60-cycle-logo-dark.svg" alt="60 Cycle" width="200">
+  </picture></a>
+</p>
+
+<h1 align="center">Echo Dock</h1>
+
+<p align="center">
+  <b>Runs the original ToneCore Echo Park DSP program on an emulated DSP56364.</b><br>
+  VST3, Audio Unit and standalone app for Windows, macOS and Linux. Bring your own firmware.
+</p>
+
+<p align="center">
+  <a href="https://github.com/60cycle/echodock/releases/latest"><img src="https://img.shields.io/github/v/release/60cycle/echodock?color=b87718" alt="Latest release"></a>
+  <a href="#legal"><img src="https://img.shields.io/badge/license-AGPL--3.0-b87718" alt="License: AGPL-3.0"></a>
+  <a href="https://ko-fi.com/patrickiel"><img src="https://img.shields.io/badge/Ko--fi-support-b87718?logo=ko-fi&logoColor=white" alt="Support on Ko-fi"></a>
+</p>
 
 A VST3 / Audio Unit / standalone plugin that runs the DSP program of a ToneCore Echo Park module on an emulated DSP56364. It doesn't model the delay: the delay line, filters, saturation and modulation are the original code.
 
-**Echo Dock needs one more file before it echoes: the Echo Park's firmware** (a 64 KB `.bin`, also called a flash dump or ROM). It isn't included and the plugin never downloads it: you read it from your own module's flash chip and add it once. See [Add the firmware](#add-the-firmware).
+**Echo Dock needs one more file before it echoes: the Echo Park's firmware** (a 64 KB `.bin`, also called a flash dump or ROM). It isn't included and the plugin never downloads it: you read it from your own module's flash chip and add it once. See [Add your firmware](#add-your-firmware).
 
 ![Echo Dock: a green pedal with its knobs, switches and a treadle as the footswitch](docs/echodock.png)
 
-## Requirements
+## What it needs
 
 - **Windows** 10 or 11, 64-bit
 - **macOS** 10.15 or later, Apple Silicon or Intel
@@ -32,12 +50,12 @@ On macOS the plugin is unsigned. Allow it once after copying (same for the `.com
 xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/Echo\ Dock.vst3
 ```
 
-## Add the firmware
+## Add your firmware
 
 Until it has the firmware, the plugin shows *One more step: add the firmware* and passes your signal through dry.
 
 1. **Have the file**: a read of the Echo Park's flash chip, firmware 1.02. It is a `.bin` of 64 KB (65,536 bytes); a `.zip` with the `.bin` inside works as it is.
-2. **Add it**: drop it onto the plugin, or click **Choose the file…** (or **Add firmware…** in the bar).
+2. **Add it**: drop it onto the plugin, or click **Choose the file…** (or **Add firmware…** in the settings, behind the gear at the top right).
 
 Only known firmware is accepted; the plugin checks this SHA-256:
 
@@ -59,7 +77,7 @@ If the file is refused, the message says why:
 | *…but it is damaged (checksum mismatch)* | Right kind, bad bytes: read the chip again (check the chip type and clip contact), or copy the file again. |
 | *…a version Echo Dock doesn't know yet* | Reads fine but its SHA-256 isn't listed above: a bad read, or an untested firmware version. Please open an issue with the SHA-256 shown. |
 
-## Controls
+## Using it
 
 The module's own:
 
@@ -90,7 +108,7 @@ A mono input feeds both sides. So does a stereo input with one side silent (belo
 
 ## Updates
 
-Echo Dock tells you when a newer version is out: *Update: x.y.z* appears in the bar. Click it to open the release page in your browser, then download and install it as the first time. Click × to skip that version; you hear about the next one. Nothing is downloaded or installed by itself.
+Echo Dock tells you when a newer version is out: *Update x.y.z* appears in the bar. Click it to open the release page in your browser, then download and install it as the first time. Click × to skip that version; you hear about the next one. Nothing is downloaded or installed by itself.
 
 To find out, Echo Dock asks GitHub for the latest release, at most once a day and only while its window is open. The request contains nothing but the installed version. What it found is kept in `update.json`, next to `flash.bin`. To turn the check off, put `"check": false` in that file, for example `{ "check": false }`. On Linux the check needs libcurl, which nearly every system has; without it there is no check.
 
@@ -142,7 +160,7 @@ sim/build/render <flash.bin> --model tape --time 0.4 --repeat 0.6 --out out.wav 
 To redo the screenshot, serve `ui/` (e.g. `python3 -m http.server 8765` inside it) and run:
 
 ```sh
-google-chrome --headless=new --hide-scrollbars --force-device-scale-factor=2 --window-size=1000,816 \
+google-chrome --headless=new --hide-scrollbars --force-device-scale-factor=2 --window-size=1000,824 \
   --screenshot=docs/echodock.png "http://127.0.0.1:8765/index.html?demo"
 ```
 
@@ -153,3 +171,10 @@ google-chrome --headless=new --hide-scrollbars --force-device-scale-factor=2 --w
 - **Third-party components:** listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). If you pass a binary on, include its `licenses` folder; `plugin/collect-licenses.sh <folder>` creates it.
 - **Firmware:** none is included or downloaded. The firmware is © its owner; use an image read from a module you own.
 - **Trademarks:** Line 6, ToneCore and Echo Park are trademarks of Yamaha Guitar Group, Inc., named here only to say which firmware the plugin runs. Echo Dock is an independent project, not affiliated with or endorsed by Yamaha Guitar Group or Line 6. VST is a registered trademark of Steinberg Media Technologies GmbH.
+
+## 60 Cycle
+
+Echo Dock is part of [60 Cycle](https://github.com/60cycle): free audio plugins and guitar rigs. Its siblings run original firmware too:
+
+- [Redbean](https://github.com/60cycle/redbean): a guitar amp modeler, from the PODxt firmware.
+- [Box4](https://github.com/60cycle/box4): a delay, a modulation and a filter pedal, from the DL4, MM4 and FM4 firmware.

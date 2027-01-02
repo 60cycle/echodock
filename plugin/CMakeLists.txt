@@ -69,7 +69,7 @@ target_sources(EchoDock PRIVATE
 	Source/PluginProcessor.cpp Source/PluginProcessor.h
 	Source/PluginEditor.cpp Source/PluginEditor.h
 	Source/WebEditor.cpp Source/WebEditor.h
-	Source/FlashLibrary.cpp Source/FlashLibrary.h Source/UpdateCheck.h
+	Source/FlashLibrary.cpp Source/FlashLibrary.h Source/UpdateCheck.h Source/FamilyLinks.h
 	Source/Resampler.h Source/InputSense.h)
 
 juce_add_binary_data(EchoDockUi SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../ui/index.html)

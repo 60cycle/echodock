@@ -3,6 +3,7 @@
 #include "WebEditor.h"
 
 #include "BinaryData.h"
+#include "FamilyLinks.h"
 #include "FlashLibrary.h"
 
 #if JUCE_LINUX || JUCE_BSD
@@ -11,7 +12,7 @@
 
 namespace
 {
-	constexpr int g_width = 1000, g_height = 816;	// the page: a 36 px bar, and the pedal at 1000 x 780, which scales to fit
+	constexpr int g_width = 1000, g_height = 824;	// the page: a 44 px bar, and the pedal at 1000 x 780, which scales to fit
 	const char* g_event = "echodock";
 	// the four knobs and Tape's tuning sliders: the page gets and sends them from 0 to 1
 	const juce::StringArray g_floats = []
@@ -89,6 +90,7 @@ EchoDockWebEditor::EchoDockWebEditor(EchoDockProcessor& _p) : AudioProcessorEdit
 	m_browser = std::make_unique<Browser>(options(*this), [this]
 	{
 		m_loaded = true;
+		call("setVersion", {JucePlugin_VersionString});
 		pushAll();
 	});
 	addAndMakeVisible(*m_browser);
@@ -179,6 +181,11 @@ void EchoDockWebEditor::onUiEvent(const juce::var& _msg)
 	}
 	else if (type == "skipUpdate")
 		m_updates->skip();
+	else if (type == "openLink")
+	{
+		if (const auto url = familyLink(id, "echodock"); !url.isEmpty())
+			url.launchInDefaultBrowser();
+	}
 	else if (type == "flashData")
 	{
 		juce::MemoryOutputStream mo;

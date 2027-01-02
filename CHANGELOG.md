@@ -3,6 +3,11 @@
 What changed for people who use Echo Dock, newest first. Each release has one section, `## <version> (<date>)`;
 its text becomes the release notes.
 
+## Unreleased
+
+- The same top bar, settings and About panel as in Redbean and Box4, its siblings from 60 Cycle. The gear at the top right opens the settings: *Add firmware…* and *About* are there now.
+- *About Echo Dock* also shows the version, and links to the project, its releases and its issues.
+
 ## 0.5.1 (2026-12-31)
 
 - Fixed on macOS: Echo Dock crashed the host as soon as the firmware was added, and again each time a project with it was opened. If you use a Mac, replace the version you have with this one.
