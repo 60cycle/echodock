@@ -3,7 +3,7 @@
 #pragma once
 // The editor as the HTML page in ui/index.html, shown in a JUCE 8 WebView. Bridge contract (see the page's script):
 // UI → host: event "echodock" {type: param {id, value} | gesture {id, begin} | choice {id, value} | toggle {id, value}
-//   | tap | footswitch | addFlash | flashData {data (base64)} | flashDone | openUpdate | skipUpdate | openLink {id}}
+//   | tap | footswitch | addFlash | flashData {data (base64)} | flashDone | openUpdate | skipUpdate | openLink {id} | noSupport}
 // host → UI: event "echodock" {fn, args} calling window.echodock.<fn>(...args).
 
 #include <map>
@@ -14,6 +14,7 @@
 #include <juce_gui_extra/juce_gui_extra.h>
 
 #include "PluginProcessor.h"
+#include "SupportNote.h"
 #include "UpdateCheck.h"
 
 class EchoDockWebEditor : public juce::AudioProcessorEditor, public juce::FileDragAndDropTarget, private juce::Timer
@@ -55,6 +56,7 @@ private:
 
 	juce::SharedResourcePointer<UpdateCheck> m_updates;	// one for all windows of this process
 	uint32_t m_updateSerial = ~0u;				// the update state the page shows
+	SupportNote m_support;
 
 	std::unique_ptr<juce::FileChooser> m_chooser;
 	std::vector<juce::MemoryBlock> m_dropped;
