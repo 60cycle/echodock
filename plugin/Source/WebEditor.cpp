@@ -12,7 +12,7 @@
 
 namespace
 {
-	constexpr int g_width = 1000, g_height = 824;	// the page: a 44 px bar, and the pedal at 1000 x 780, which scales to fit
+	constexpr int g_width = 1000, g_height = 738;	// the page: a 44 px bar, and the pedal at 1000 x 694, which scales to fit
 	const char* g_event = "echodock";
 	// the four knobs and Tape's tuning sliders: the page gets and sends them from 0 to 1
 	const juce::StringArray g_floats = []
@@ -185,7 +185,11 @@ void EchoDockWebEditor::onUiEvent(const juce::var& _msg)
 	{
 		if (const auto url = familyLink(id, "echodock"); !url.isEmpty())
 			url.launchInDefaultBrowser();
+		if (id == "kofi")
+			m_support.done();
 	}
+	else if (type == "noSupport")
+		m_support.done();
 	else if (type == "flashData")
 	{
 		juce::MemoryOutputStream mo;
@@ -270,6 +274,8 @@ void EchoDockWebEditor::timerCallback()
 		m_updateSerial = serial;
 		call("setUpdate", {m_updates->newer().version});
 	}
+	if (m_support.due(isShowing() && m_proc.hasFlash(), m_updates->newer().version.isNotEmpty()))
+		call("showSupport", {});
 
 	// parameters changed by the host (automation, presets, the generic editor)
 	for (const auto& id : g_floats)
