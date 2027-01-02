@@ -3,6 +3,11 @@
 What changed for people who use Echo Dock, newest first. Each release has one section, `## <version> (<date>)`;
 its text becomes the release notes.
 
+## 0.6.1 (2027-01-02)
+
+- Fixed: *Update* in the bar could open the page of an older release when two came out close together. It now always opens the newest one.
+- Nothing else changes. Your projects open with the same settings and sound the same.
+
 ## 0.6.0 (2027-01-02)
 
 - The panel is easier to read: the delay time and TAP are now right under Time, Trails is under the function knob, and each name is clearly next to its own control.
